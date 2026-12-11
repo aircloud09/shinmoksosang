@@ -1985,12 +1985,14 @@ function trLv(id){return Math.min(5,3+trS(id).star);}
 function trStatus(id){const r=trS(id);return !r.n?'new':r.need?'review':r.star?'master':'prac';}
 const TSL={new:'미시작',prac:'연습 중',master:'마스터',review:'복습 필요'};
 function trPick(){
-  const ids=TYPES.map(t=>t[1]).filter(id=>id!==st.lastTy),acc=id=>{const r=trS(id);return r.n?r.c/r.n:0;};
-  const rv=ids.filter(id=>trStatus(id)==='review');if(rv.length)return pick(rv);
-  if(Math.random()<.12){const ms=ids.filter(id=>trStatus(id)==='master');if(ms.length)return pick(ms);}
-  const pr=ids.filter(id=>trStatus(id)==='prac').sort((a,b)=>acc(a)-acc(b));if(pr.length&&Math.random()<.65)return pick(pr.slice(0,3));
-  const nw=ids.filter(id=>trStatus(id)==='new');if(nw.length)return pick(nw);
-  if(pr.length)return pick(pr.slice(0,3));return pick(ids);
+  const rec=st.recent||[],ids=TYPES.map(t=>t[1]).filter(id=>!rec.includes(id)),acc=id=>{const r=trS(id);return r.n?r.c/r.n:0;};
+  const by=k=>ids.filter(id=>trStatus(id)===k),rv=by('review'),nw=by('new'),pr=by('prac'),ms=by('master'),r=Math.random();
+  const wp=a=>{const w=a.map(id=>1.3-acc(id));let x=Math.random()*w.reduce((p,q)=>p+q,0);for(let i=0;i<a.length;i++){x-=w[i];if(x<=0)return a[i];}return a[a.length-1];};
+  if(rv.length&&r<.4)return pick(rv);
+  if(nw.length&&r<.75)return pick(nw);
+  if(pr.length&&r<.92)return wp(pr);
+  if(ms.length&&r>=.92)return pick(ms);
+  const rest=[...rv,...nw,...pr];return rest.length?pick(rest):pick(ids.length?ids:TYPES.map(t=>t[1]));
 }
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;
 function trBoard(){
@@ -2053,7 +2055,7 @@ function judgeIt(id,it){const J=JUDGE[id];if(!J)return it;let q=it.q;J[1].forEac
 
 let trT0=0;
 function renderTrain(){
-  const id=st.focus||trPick(),meta=TYPES.find(t=>t[1]===id),lv=trLv(id);st.lastTy=id;
+  const id=st.focus||trPick(),meta=TYPES.find(t=>t[1]===id),lv=trLv(id);st.lastTy=id;if(!st.focus)st.recent=[id,...(st.recent||[]).filter(x=>x!==id)].slice(0,4);
   let it=null;for(let i=0;i<30&&!it;i++)it=GEN_BY[id](lv);const jd=trS(id).star>=1;if(jd)it=judgeIt(id,it);
   cur={mc:true,train:true,t:'train',items:[it],ty:id,lv,done:0,right:0};trT0=Date.now();
   out.innerHTML=trBoard()+`<article class="sheet"><div class="sheet-head"><span><span class="stamp">${jd?'실전 판단':UNAME[meta[0]]}</span><span class="lv">난이도 ${lv}</span></span><span class="set-title">${jd?'유형 숨김':meta[2]}${st.focus?' · 집중 연습':''}</span></div>
