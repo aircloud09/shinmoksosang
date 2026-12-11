@@ -1820,6 +1820,16 @@ function mThr(d){
     const PR=x=>`정밀도 ${fd(F(x.TP,x.TP+x.FP))}, 재현율 ${fd(F(x.TP,x.TP+x.FN))}`,CN=x=>`TP ${x.TP}, FP ${x.FP}, FN ${x.FN}, TN ${x.TN}`;
     const q=`<p>불량품을 찾는 모델(Positive = 불량)이 제품마다 불량 확률을 다음과 같이 계산했다. 불량 확률이 임곗값 ${T} 이상이면 불량으로 예측할 때, ${d<=2?'혼동행렬의 값은':'정밀도와 재현율은'}?</p>`+tbl(['제품',...NM.slice(0,10).split('')],[['실제',...bad.map(b=>b?'불량':'정상')],['불량 확률',...ps.map(p=>p.toFixed(2))]]);
     const sw={TP:c.TP,FP:c.FN,FN:c.FP,TN:c.TN},inv=cm(2),ex=S(st_(1,`확률 ≥ ${T}인 제품을 불량으로 예측: ${ps.map((p,i)=>p>=T?NM[i]:null).filter(Boolean).join(', ')}`),st_(2,`${CN(c)}`),st_(3,`정밀도 = ${FR('TP','TP + FP')} = ${FR(c.TP,c.TP+c.FP)}, 재현율 = ${FR('TP','TP + FN')} = ${FR(c.TP,c.TP+c.FN)}`),`<b>답</b> ${d<=2?CN(c):PR(c)}`);
+    if(d>=3&&Math.random()<.35){const c5=T===0.5?c:c2,c7=T===0.5?c2:c,P=x=>F(x.TP,x.TP+x.FP),Rc=x=>F(x.TP,x.TP+x.FN),A=(a,b,e,f)=>`정밀도 ${fd(a)} → ${fd(b)}, 재현율 ${fd(e)} → ${fd(f)}`;
+      if(fcmp(P(c5),P(c7))===0&&fcmp(Rc(c5),Rc(c7))===0)continue;
+      const qv=q.replace(/불량 확률이 임곗값 [\d.]+ 이상이면 불량으로 예측할 때, [^?]+\?/,'불량 확률이 임곗값 이상이면 불량으로 예측한다. 임곗값을 0.5에서 0.7로 올리면 정밀도와 재현율은 각각 어떻게 바뀌는가?');
+      const it=mc('rl',qv,A(P(c5),P(c7),Rc(c5),Rc(c7)),[[A(P(c7),P(c5),Rc(c7),Rc(c5)),'0.7과 0.5의 결과를 바꿈'],[A(Rc(c5),Rc(c7),P(c5),P(c7)),'정밀도와 재현율 공식을 바꿈'],[A(P(c5),P(c7),Rc(c7),Rc(c5)),'재현율 변화 방향을 반대로 씀'],[A(P(c7),P(c5),Rc(c5),Rc(c7)),'정밀도 변화 방향을 반대로 씀'],[A(P(c5),P(c5),Rc(c5),Rc(c7)),'임곗값이 바뀌어도 정밀도는 그대로라고 봄']],
+        S(st_(1,`임곗값 0.5: ${CN(c5)} → 정밀도 ${FR(c5.TP,c5.TP+c5.FP)}, 재현율 ${FR(c5.TP,c5.TP+c5.FN)}`),st_(2,`임곗값 0.7: ${CN(c7)} → 정밀도 ${FR(c7.TP,c7.TP+c7.FP)}, 재현율 ${FR(c7.TP,c7.TP+c7.FN)}`),'임곗값을 올리면 불량 예측이 줄어 보통 정밀도는 오르고 재현율은 내려간다.',`<b>답</b> ${A(P(c5),P(c7),Rc(c5),Rc(c7))}`));
+      if(it)return it;continue;}
+    if(d===3&&Math.random()<.3){const acc=F(c.TP+c.TN,10),qv=q.replace('정밀도와 재현율은?','TN과 정확도는?');
+      const it=mc('rl',qv,`TN ${c.TN} · 정확도 ${dec(acc)}`,[[`TN ${c.FN} · 정확도 ${dec(F(c.TP+c.FN,10))}`,'TN과 FN을 바꿈'],[`TN ${c.TN} · 정확도 ${dec(F(c.TP,10))}`,'TP만 맞힌 것으로 셈'],[`TN ${c.TN} · 정확도 ${dec(F(c.TN,10))}`,'TN만 맞힌 것으로 셈'],[`TN ${c2.TN} · 정확도 ${dec(F(c2.TP+c2.TN,10))}`,`임곗값 ${O}로 계산`],[`TN ${c.FP} · 정확도 ${dec(F(c.TP+c.FP,10))}`,'TN과 FP를 바꿈']],
+        S(st_(1,CN(c)),st_(2,`정확도 = ${FR('TP + TN','전체')} = ${FR(`${c.TP} + ${c.TN}`,10)} = ${dec(acc)}`),`<b>답</b> TN ${c.TN} · 정확도 ${dec(acc)}`));
+      if(it)return it;continue;}
     const it=d<=2?mc('rl',q,CN(c),[[CN(sw),'FP와 FN을 바꿈'],[CN(c2),`임곗값 ${O}로 계산`],[CN({TP:c.FP,FP:c.TP,FN:c.TN,TN:c.FN}),'실제 불량/정상을 바꿈'],[CN({TP:c.TP+1,FP:c.FP-1,FN:c.FN,TN:c.TN}),'경계 근처 제품 판정 실수'],[CN({TP:c.TP,FP:c.FP+1,FN:c.FN,TN:c.TN-1}),'경계 근처 제품 판정 실수']],ex)
       :mc('rl',q,PR(c),[[`정밀도 ${fd(F(c.TP,c.TP+c.FN))}, 재현율 ${fd(F(c.TP,c.TP+c.FP))}`,'정밀도와 재현율 공식을 바꿈'],[PR(c2),`임곗값 ${O}로 계산`],[PR(sw),'FP와 FN을 바꿔 셈'],[`정밀도 ${fd(F(c.TN,c.TN+c.FN))}, 재현율 ${fd(F(c.TN,c.TN+c.FP))}`,'정상을 Positive로 봄'],[PR({TP:c.TP+1,FP:c.FP,FN:Math.max(0,c.FN-1)}),'경계 근처 제품 판정 실수'],[PR({TP:c.TP,FP:c.FP+1,FN:c.FN}),'경계 근처 제품 판정 실수']],ex);
     if(it)return it;
@@ -1868,6 +1878,11 @@ function mMlp(){
     const rows=cand.map(x=>{const z1=c1[0]*x[0]+c1[1]*x[1]+c1[2],z2=c2[0]*x[0]+c2[1]*x[1]+c2[2],h1=z1>0?1:0,h2=z2>0?1:0,z3=o[0]*h1+o[1]*h2+o[2];return{x,z1,z2,h1,h2,z3,y:z3>0?1:0,yr:o[0]*z1+o[1]*z2+o[2]>0?1:0};});
     if(rows.some(r=>!r.z1||!r.z2))continue;const ny=rows.filter(r=>r.y).length;if(ny<1||ny>4||new Set(rows.map(r=>r.h1+''+r.h2)).size<3)continue;
     const L=f=>{const s=rows.filter(f).map(r=>pt(...r.x));return s.length?s.join(', '):'없음';},c=L(r=>r.y);
+    if(Math.random()<.4){const r=pick(rows),T=(a,b,z,y)=>`(${a}, ${b}, ${nv(z)}, ${y})`,zr=o[0]*r.z1+o[1]*r.z2+o[2],zw=o[0]*r.h2+o[1]*r.h1+o[2],ot=rows.find(x=>x!==r&&x.y!==r.y)||rows.find(x=>x!==r);
+      const qv=`<p>모든 퍼셉트론이 f(z) = 1 (z > 0), 0 (z ≤ 0)을 쓰는 다층 퍼셉트론이다. 입력 (x₁, x₂) = ${pt(...r.x)}일 때 (h₁, h₂, z₃, y)는?</p><p>은닉층 퍼셉트론 1: z₁ = ${linS([[c1[0],'x₁'],[c1[1],'x₂']],c1[2])}, h₁ = f(z₁)<br>은닉층 퍼셉트론 2: z₂ = ${linS([[c2[0],'x₁'],[c2[1],'x₂']],c2[2])}, h₂ = f(z₂)<br>출력층 퍼셉트론: z₃ = ${linS([[o[0],'h₁'],[o[1],'h₂']],o[2])}, y = f(z₃)</p>`;
+      const it=mc('perc',qv,T(r.h1,r.h2,r.z3,r.y),[[T(mn(r.z1),mn(r.z2),zr,zr>0?1:0),'은닉층에 계단 함수를 적용하지 않음'],[T(r.h2,r.h1,zw,zw>0?1:0),'h₁과 h₂를 바꿈'],[T(r.h1,r.h2,r.z3,1-r.y),'z₃의 부호 판정을 반대로 함'],[T(ot.h1,ot.h2,ot.z3,ot.y),'다른 입력을 계산'],[T(1-r.h1,r.h2,o[0]*(1-r.h1)+o[1]*r.h2+o[2],o[0]*(1-r.h1)+o[1]*r.h2+o[2]>0?1:0),'z₁의 부호 판정 실수'],[T(r.h1,r.h2,r.z3-o[2],r.z3-o[2]>0?1:0),'출력층 편향을 빼먹음']],
+        S(`z₁ = ${mn(r.z1)} → h₁ = ${r.h1}`,`z₂ = ${mn(r.z2)} → h₂ = ${r.h2}`,`z₃ = ${linS([[o[0],String(r.h1)],[o[1],String(r.h2)]],o[2]).replace(/(\d)(\d)/g,'$1×$2')} = ${nv(r.z3)} → y = ${r.y}`,`<b>답</b> ${T(r.h1,r.h2,r.z3,r.y)}`));
+      if(it)return it;continue;}
     const q=`<p>모든 퍼셉트론이 f(z) = 1 (z > 0), 0 (z ≤ 0)을 쓰는 다층 퍼셉트론이다. 최종 출력 y가 1인 입력을 모두 고른 것은?</p><p>은닉층 퍼셉트론 1: z₁ = ${linS([[c1[0],'x₁'],[c1[1],'x₂']],c1[2])}, h₁ = f(z₁)<br>은닉층 퍼셉트론 2: z₂ = ${linS([[c2[0],'x₁'],[c2[1],'x₂']],c2[2])}, h₂ = f(z₂)<br>출력층 퍼셉트론: z₃ = ${linS([[o[0],'h₁'],[o[1],'h₂']],o[2])}, y = f(z₃)</p><p>입력 (x₁, x₂): ${rows.map(r=>pt(...r.x)).join(', ')}</p>`;
     const it=mc('perc',q,c,[[L(r=>r.h1),'은닉층 퍼셉트론 1의 출력만 봄'],[L(r=>r.h2),'은닉층 퍼셉트론 2의 출력만 봄'],[L(r=>r.yr),'은닉층에 계단 함수를 적용하지 않고 z를 그대로 넘김'],[L(r=>!r.y),'0과 1을 반대로 읽음'],[L(r=>r.h1&&r.h2),'출력층을 AND로 착각'],[L(r=>r.h1||r.h2),'출력층을 OR로 착각']],
       S(st_(1,'입력마다 z₁, z₂ → h₁, h₂를 구한 뒤 출력층에 넣는다.'),...rows.map(r=>`${pt(...r.x)}: z₁ = ${mn(r.z1)} → h₁ = ${r.h1}, z₂ = ${mn(r.z2)} → h₂ = ${r.h2}, z₃ = ${nv(r.z3)} → y = ${r.y}`),`<b>답</b> ${c}`));
@@ -1889,10 +1904,37 @@ function mOutUp(d){
   }return null;
 }
 
+/* 연쇄법칙: 중간 단계 기울기 */
+function pChain(){
+  for(let t=0;t<50;t++){const c=mChainCore(),a3=c.g*c.v,a2=a3*c.k3,a1=a2*c.k2,T=(x,y,z)=>`(${nv(x)}, ${nv(y)}, ${nv(z)})`;
+    const q=chainStem(c)+`<p>(${FR('∂L','∂h⁽³⁾')}, ${FR('∂L','∂h⁽²⁾')}, ${FR('∂L','∂h⁽¹⁾')})를 차례로 구하면?</p>`;
+    const it=mc('nn',q,T(a3,a2,a1),[[T(c.v,c.v*c.k3,c.v*c.k3*c.k2),`${FR('∂L','∂ŷ')}를 곱하지 않음`],[T(a1,a2,a3),'순서를 거꾸로 씀'],[T(a3,a2,a1*c.x),`마지막에 x₁까지 곱함(그건 ${FR('∂L','∂w₁')})`],[T(a3,a3*c.k2,a1),'계수를 잘못 짝지음'],[T(-a3,-a2,-a1),'부호 실수'],[T(c.g,a3,a2),'한 단계씩 밀려서 곱함']],
+      S(st_(1,'출력에서 거꾸로 한 단계씩 곱한다.'),`${FR('∂L','∂h⁽³⁾')} = ${FR('∂L','∂ŷ')} × ${FR('∂ŷ','∂h⁽³⁾')} = ${pn(nv(c.g))} × ${pn(nv(c.v))} = ${nv(a3)}`,`${FR('∂L','∂h⁽²⁾')} = ${pn(nv(a3))} × ${pn(nv(c.k3))} = ${nv(a2)}`,`${FR('∂L','∂h⁽¹⁾')} = ${pn(nv(a2))} × ${pn(nv(c.k2))} = ${nv(a1)}`,`<b>답</b> ${T(a3,a2,a1)}`));
+    if(it)return it;}return null;
+}
+/* 계단 함수 vs ReLU */
+function pStep(){
+  for(let t=0;t<100;t++){const a=[pick([1,2,-1]),pick([1,-1,2])],c=R(-3,1),x=[R(0,3),R(0,3)],z=a[0]*x[0]+a[1]*x[1]+c;if(!z||(z<0&&Math.random()<.7))continue;
+    const s=z>0?1:0,r=Math.max(0,z),A=(p,q)=>`계단 함수 ${mn(p)} · ReLU ${mn(q)}`;
+    const it=mc('nn',`<p>입력 x₁ = ${x[0]}, x₂ = ${x[1]}이고 z = ${linS([[a[0],'x₁'],[a[1],'x₂']],c)}이다. 계단 함수 퍼셉트론(z > 0이면 1, z ≤ 0이면 0)과 ReLU 뉴런(ReLU(z) = max(0, z))의 출력은?</p>`,A(s,r),
+      [[A(r,s),'두 함수를 바꿈'],[A(s,z),'ReLU에서 음수를 그대로 둠'],[A(z,r),'계단 함수도 z를 그대로 출력'],[A(1,1),'ReLU도 0/1만 출력한다고 봄'],[A(0,0),'z 계산 실수'],[A(s,Math.abs(z)),'음수를 절댓값으로 바꿈'],[A(s,r+1),'z 계산 실수'],[A(1-s,r),'부등호를 반대로 봄']],
+      S(st_(1,`z = ${a[0]}×${x[0]} + ${pn(mn(a[1]))}×${x[1]} + ${pn(mn(c))} = ${mn(z)}`),st_(2,z>0?`계단 함수는 임곗값을 넘었는지만 나타내 1, ReLU는 크기 ${z}${eul(z)} 그대로 다음 층에 전달한다.`:'z ≤ 0이면 둘 다 0이다.'),`<b>답</b> ${A(s,r)}`));
+    if(it)return it;}return null;
+}
+/* 선형회귀를 이진 분류에 쓰면 0~1을 벗어남 (학습지 11) */
+function pLinBin(){
+  for(let t=0;t<200;t++){const w=pick([0.1,0.2,0.25]),b=pick([-0.2,-0.4,-0.5,-0.6]),xs=shuffle([...Array(11).keys()]).slice(0,5).sort((p,q)=>p-q),yv=x=>r3(w*x+b);
+    if(xs.some(x=>yv(x)===0||yv(x)===1))continue;const out=xs.filter(x=>yv(x)<0||yv(x)>1);if(out.length<1||out.length>3)continue;
+    const L=a=>a.length?a.map(x=>`x = ${x}`).join(', '):'없음',hi=xs.filter(x=>yv(x)>1),lo=xs.filter(x=>yv(x)<0),bt=Math.round(-b*10);
+    const it=mc('logi',`<p>공부 시간 x와 합격 여부(합격 1, 불합격 0) 자료로 선형회귀식 ŷ = ${w}x − ${-b}${eul(bt)} 구해 합격 확률처럼 쓰려고 한다. 다음 중 예측값을 확률로 해석할 수 없는(0보다 작거나 1보다 큰) 것을 모두 고르면?</p><p>${xs.map(x=>`x = ${x}`).join(', ')}</p>`,L(out),
+      [[L(hi),'1보다 큰 값만 봄'],[L(lo),'0보다 작은 값만 봄'],[L(xs.filter(x=>!out.includes(x))),'반대로 고름'],[L(xs),'선형회귀 예측값은 모두 확률이 아니라고 봄'],[L(xs.filter(x=>yv(x)>0.5)),'0.5 이상을 고름'],['없음','선형회귀 예측값도 항상 0~1이라고 봄']],
+      S(st_(1,xs.map(x=>`x = ${x}: ŷ = ${nv(yv(x))}`).join(', ')),st_(2,'확률은 0~1 사이여야 하는데 선형회귀는 범위 제한이 없다. 그래서 이진 분류에는 시그모이드로 0~1로 바꾸는 로지스틱 회귀를 쓴다.'),`<b>답</b> ${L(out)}`));
+    if(it)return it;}return null;
+}
 const MCG={basic:[],reg:[mReg1,mReg2,mReg1,mReg2,mReg3,mSse],knn:[mKnn1,mKnn1,mKnn2,mKnn3],logi:[mLogi1,mLogi1,mLogi2,mLogi3],svm:[mSvm1,mSvm2,mSvm4,mSvm4,mSvm3],tree:[mTree1,mTree1,mTree2,mTree3],
   unsup:[mKm,mKm1],rl:[mQ,mEval1,mEval2,mThr],perc:[mGate,mPercUp,mPercEp,mMlp],nn:[mCollapse,mRelu,mGD,mChain,mOutUp],deep:[mParams,mConv,mPool,mRnn,mCode]};
 const mixG=(f,p,g)=>({[f.name]:function(d){if(Math.random()<p){const it=g(d);if(it)return it;}return f(d);}})[f.name];
-const MIXP={mGD:[.6,pGD],mQ:[.6,pQ],mEval2:[.7,pEval],mRelu:[.6,pRelu],mConv:[.4,pConv],mCode:[.65,pCode],mSvm2:[.6,pSvm2],mReg3:[.6,pReg3]},MIXF={};
+const MIXP={mGD:[.6,pGD],mQ:[.6,pQ],mEval2:[.7,pEval],mRelu:[.6,d=>Math.random()<.25?pStep(d):pRelu(d)],mChain:[.45,pChain],mLogi1:[.25,pLinBin],mConv:[.4,pConv],mCode:[.65,pCode],mSvm2:[.6,pSvm2],mReg3:[.6,pReg3]},MIXF={};
 for(const k in MCG)MCG[k]=MCG[k].map(f=>MIXP[f.name]?(MIXF[f.name]||(MIXF[f.name]=mixG(f,...MIXP[f.name]))):f);
 const ROT={};function nextGen(t){const r=ROT[t]&&ROT[t].length?ROT[t]:(ROT[t]=shuffle(MCG[t]));return r.shift();}
 function mcOne(t,d,concept){if(t==='algo')return mAlgo();if(!concept&&d>=3&&HAP[t]&&Math.random()<.3){for(let i=0;i<10;i++){const it=pick(HAP[t])(d);if(it)return it;}}for(let i=0;i<20;i++){const g=(concept||!MCG[t].length)?mStmt:(i?pick(MCG[t]):nextGen(t));const it=g===mStmt?mStmt(t):g(d);if(it)return it;}return null;}
@@ -2029,14 +2071,19 @@ function trainAfter(ok){
   const brd=out.querySelector('section.trb');if(brd)brd.outerHTML=trBoard();const cd=out.querySelector('.tyd');if(cd){cd.outerHTML=trCards();out.querySelector('.tyd').addEventListener('toggle',e=>{st.trOpen=e.target.open;save();});}
 }
 
-if(typeof document==='undefined'){globalThis.__T={PGEN:{pGD,pQ,pEval,pRelu,pConv,pCode,pSvm2,pReg3,mSse,mThr,mKm1,mPercEp,mMlp,mOutUp},JUDGE,judgeIt,TYPES,GEN_BY,HAP,GENS,HGENS,makeSet,conceptSet,hardConcept,BANK,MCG,TF,mcSet,mockSet,convSet,mStmt,mAlgo,NEWT};return;}
+if(typeof document==='undefined'){globalThis.__T={PGEN:{pGD,pQ,pEval,pRelu,pConv,pCode,pSvm2,pReg3,mSse,mThr,mKm1,mPercEp,mMlp,mOutUp},PGEN2:{pChain,pStep,pLinBin},JUDGE,judgeIt,TYPES,GEN_BY,HAP,GENS,HGENS,makeSet,conceptSet,hardConcept,BANK,MCG,TF,mcSet,mockSet,convSet,mStmt,mAlgo,NEWT};return;}
 
 /* ---------- 화면 ---------- */
 const STAMP={basic:'기계학습 기초',unsup:'비지도학습',rl:'강화학습 · 성능 평가',perc:'퍼셉트론',nn:'인공신경망',deep:'심층신경망 · CNN · RNN',mcall:'객관식 · 전체',mock:'실전 모의고사',reg:'회귀',knn:'분류 · k-NN',logi:'분류 · 로지스틱 회귀',svm:'분류 · SVM',tree:'분류 · 의사결정트리',mix:'개념 · 서술형'};
 const TOPICS=[['all','전체'],['basic','기초'],['reg','선형회귀'],['knn','k-NN'],['logi','로지스틱 회귀'],['svm','SVM'],['tree','의사결정트리'],['unsup','비지도학습'],['rl','강화학습·평가'],['perc','퍼셉트론'],['nn','인공신경망'],['deep','CNN·RNN']];
-const MODES=[['train','유형 훈련'],['mc','객관식'],['mock','실전 모의 28문항'],['set','계산 세트'],['concept','개념·서술형']],LEVELS=[['1','1 쉬움'],['2','2'],['3','3 수행 수준'],['4','4'],['5','5 최고']];
+const djb=v=>{let h=5381;for(const c of v)h=((h*33)^c.charCodeAt(0))>>>0;return h;};
+let OWN=!/netlify\.app$|github\.io$/.test(location.hostname);
+try{const q=new URLSearchParams(location.search).get('me');if(q&&djb(q)===1362856498)localStorage.setItem('ai-qbank-own','1');if(q==='off')localStorage.removeItem('ai-qbank-own');if(localStorage.getItem('ai-qbank-own')==='1')OWN=true;if(q)history.replaceState(null,'',location.pathname);}catch(e){}
+const MODES=[['train','유형 훈련'],['mc','객관식'],['mock','실전 모의 28문항'],['set','계산 세트'],['concept','개념·서술형']].filter(m=>OWN||m[0]!=='train'),LEVELS=[['1','1 쉬움'],['2','2'],['3','3 수행 수준'],['4','4'],['5','5 최고']];
 const st={t:'all',m:'train',d:'3',marks:{},mcs:{n:0,c:0},hf:false,tr:{},focus:null};
-try{const s=JSON.parse(localStorage.getItem('ai-qbank')||'{}');if(s.t)st.t=s.t;if(s.m)st.m=s.m;if(s.d)st.d=s.d==='base'?'2':s.d==='hard'?'4':String(s.d);if(s.marks)st.marks=s.marks;if(s.mcs)st.mcs=s.mcs;if(s.tr)st.tr=s.tr;if(s.hf)st.hf=true;}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('ai-qbank')||'{}');if(s.t)st.t=s.t;if(s.m)st.m=s.m;if(s.d)st.d=s.d==='base'?'2':s.d==='hard'?'4':String(s.d);if(s.marks)st.marks=s.marks;if(s.mcs)st.mcs=s.mcs;if(s.tr)st.tr=s.tr;if(s.hf)st.hf=true;if(s.trv)st.trv=s.trv;}catch(e){}
+if(!OWN&&st.m==='train')st.m='mc';
+if((st.trv||0)<2){['mGD','mQ','mEval2','mRelu','mConv','mCode','mSvm2','mReg3','mChain','mMlp','mThr','mLogi1'].forEach(id=>{const r=st.tr[id];if(r&&r.star)r.need=1;});st.trv=2;}
 const save=()=>{try{localStorage.setItem('ai-qbank',JSON.stringify(st));}catch(e){}};
 const $=s=>document.querySelector(s),out=$('#out');
 function chips(el,list,key){el.innerHTML=list.map(([v,l])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${st[key]===v}">${l}</button>`).join('');
