@@ -131,6 +131,7 @@ pre.code{margin:0;font-size:12.5px;background:var(--th);padding:8px 10px;overflo
 .tyl{font-size:13px;font-weight:600}.tym{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:11px;color:var(--ink2)}
 .tys{font-weight:600;color:var(--ink)}
 .lv.jd{color:var(--blue);border-color:var(--blue)}
+.mx{display:inline-flex;flex-direction:column;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;padding:0 4px;vertical-align:middle;line-height:1.25}.mx span{display:flex;gap:8px}.mx i{font-style:normal;min-width:1.4em;text-align:center;font-variant-numeric:tabular-nums}
 .slow{color:var(--no);font-weight:700}
 .foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note{font-size:12px;color:var(--ink2);margin:0}
@@ -252,7 +253,7 @@ function regEq(w,b){let s='ŷ = ';const wv=fv(w),bv=fv(b);if(wv===0)return s+dec
 function regSol(xs,ys,L){
   const rows=xs.map((x,i)=>[x,ys[i],dec(L.dx[i]),dec(L.dy[i]),dec(L.pr[i]),dec(L.d2[i])]);
   return `<p>x̄ = ${dec(L.xbar)}, ȳ = ${dec(L.ybar)}</p>`+tbl(['x','y','x − x̄','y − ȳ','(x − x̄)(y − ȳ)','(x − x̄)²'],rows,'sm')+
-  `<p>Σ(x − x̄)(y − ȳ) = ${dec(L.sxy)}, Σ(x − x̄)² = ${dec(L.sxx)}</p><p>w = ${dec(L.sxy)} ÷ ${dec(L.sxx)} = ${dec(L.w)}</p><p>b = ȳ − w·x̄ = ${dec(L.ybar)} − ${pn(dec(L.w))} × ${dec(L.xbar)} = ${dec(L.b)}</p>`;
+  `<p>Σ(x − x̄)(y − ȳ) = ${dec(L.sxy)}, Σ(x − x̄)² = ${dec(L.sxx)}</p><p>w = ${frac(dec(L.sxy),dec(L.sxx))} = ${dec(L.w)}</p><p>b = ȳ − w·x̄ = ${dec(L.ybar)} − ${pn(dec(L.w))} × ${dec(L.xbar)} = ${dec(L.b)}</p>`;
 }
 function genReg1(){
   const C=pick([
@@ -472,7 +473,7 @@ function svmSlant(D,Ls,bi,news,title){SVL={D,Ls,bi,news};
     const mo=Math.min(...vo.map(v=>v[1])),mt=Math.min(...vt.map(v=>v[1]));
     return{mo,mt,mm:Math.min(mo,mt),no:vo.filter(v=>v[1]===mo).map(v=>v[0]),nt:vt.filter(v=>v[1]===mt).map(v=>v[0])};});
   const B=Ls[bi],I=info[bi],sv=D.filter(p=>Math.abs(lv(B,p))===I.mm).map(p=>p.n);
-  const ex=(L,p)=>`|${L.A===1?'':L.A+'×'}${p.x} − ${-L.B===1?'':(-L.B)+'×'}${p.y} ${L.C>=0?'+ '+L.C:'− '+(-L.C)}| / √${L.m2}`;
+  const ex=(L,p)=>frac(`|${L.A===1?'':L.A+'×'}${p.x} − ${-L.B===1?'':(-L.B)+'×'}${p.y} ${L.C>=0?'+ '+L.C:'− '+(-L.C)}|`,`√${L.m2}`);
   const cl=v=>v>0?'○':v<0?'△':'결정 경계 위';
   const yMax=Math.max(10,...D.map(p=>p.y),...news.map(p=>p.y))+1,xMax=Math.max(7,...D.map(p=>p.x),...news.map(p=>p.x))+1;
   const stem=`<p>두 범주 ○와 △에 속하는 학습 데이터와 결정 경계 후보이다. 결정 경계와 가장 가까운 학습 데이터까지의 최소 거리를 마진이라 하고, 점 (x<sub>0</sub>, y<sub>0</sub>)와 직선 Ax + By + C = 0 사이의 거리를 ${LDFORM}로 둔다.</p><div class="pair">`
@@ -539,7 +540,7 @@ function genSvm4(){
     const d=v=>nf(v/10),mA=Math.min(...A),mB=Math.min(...B),iA=A.indexOf(mA),iB=B.indexOf(mB),xn=i=>`x<sub>${i+1}</sub>`;
     const stem=`<p>두 개의 결정 경계 L<sub>A</sub>, L<sub>B</sub>가 모든 학습 데이터를 정확하게 분류한다고 하자. 각 결정 경계와 학습 데이터 사이의 거리를 이용하여 물음에 답하시오.</p>`+tbl(['학습 데이터','L<sub>A</sub>와의 거리','L<sub>B</sub>와의 거리'],A.map((v,i)=>[xn(i),d(v),d(B[i])]));
     const qs=[
-      {k:'calc',q:'각 결정 경계의 평균거리를 구하시오.',a:`L<sub>A</sub>: (${A.map(d).join(' + ')}) ÷ 4 = ${dec(F(sA,40))}<br>L<sub>B</sub>: (${B.map(d).join(' + ')}) ÷ 4 = ${dec(F(sB,40))}`},
+      {k:'calc',q:'각 결정 경계의 평균거리를 구하시오.',a:`L<sub>A</sub>: ${frac(A.map(d).join(' + '),4)} = ${dec(F(sA,40))}<br>L<sub>B</sub>: ${frac(B.map(d).join(' + '),4)} = ${dec(F(sB,40))}`},
       {k:'short',q:'각 결정 경계의 마진을 구하시오.',a:`L<sub>A</sub>: ${d(mA)}, L<sub>B</sub>: ${d(mB)} (가장 가까운 데이터까지의 거리)`},
       {k:'short',q:'Hard-margin SVM은 어느 결정 경계를 선택하는가?',a:`L<sub>B</sub> (마진 ${d(mB)} > ${d(mA)})`},
       {k:'essay',q:'①의 결과만 보고 결정 경계를 선택하면 안 되는 이유를 설명하시오.',a:EA.avg+` 이 문제에서 L<sub>A</sub>는 평균거리가 더 크지만 ${xn(iA)}와의 거리가 ${d(mA)}로 매우 가깝다.`},
@@ -746,7 +747,7 @@ function genRegH2(){
       {k:'calc',q:'선형회귀식을 구하시오.',a:regEq(L.w,L.b),sol:regSol(xs,ys,L)},
       {k:'calc',q:`공부 시간이 ${xq}시간일 때 예측 점수를 구하시오.`,a:`${dec(L.w)} × ${xq}${bS(L.b)} = ${dec(pq)}`},
       {k:'short',q:`모든 학생의 점수가 ${up}점씩 올라가면 w와 b는 각각 어떻게 되는가?`,a:`w는 그대로이고(${dec(L.w)}), b는 ${up}만큼 커진다(${dec(L.b)} → ${dec(fadd(L.b,F(up)))}).`,sol:`<p>모든 y − ȳ 값이 그대로이므로 w는 변하지 않는다. ȳ만 ${up} 커지므로 b = ȳ − w·x̄도 ${up} 커진다.</p>`},
-      {k:'calc',q:'공부 시간의 단위를 시간에서 분으로 바꾸면(모든 x값이 60배) 새 선형회귀식은 어떻게 되는가?',a:`ŷ = ${fh(wm)}x${bS(L.b)} (w = ${dec(L.w)} ÷ 60 ${dec(wm)[0]==='≈'?'≈ '+dec(wm).slice(1):'= '+dec(wm)}, b는 그대로)`,sol:'<p>x − x̄가 모두 60배가 되므로 분모 Σ(x − x̄)²는 3600배, 분자 Σ(x − x̄)(y − ȳ)는 60배가 되어 w는 60으로 나눈 값이 된다. b = ȳ − w·x̄에서 w·x̄는 그대로라 b는 변하지 않는다.</p>'},
+      {k:'calc',q:'공부 시간의 단위를 시간에서 분으로 바꾸면(모든 x값이 60배) 새 선형회귀식은 어떻게 되는가?',a:`ŷ = ${fh(wm)}x${bS(L.b)} (w = ${frac(dec(L.w),60)} ${dec(wm)[0]==='≈'?'≈ '+dec(wm).slice(1):'= '+dec(wm)}, b는 그대로)`,sol:'<p>x − x̄가 모두 60배가 되므로 분모 Σ(x − x̄)²는 3600배, 분자 Σ(x − x̄)(y − ȳ)는 60배가 되어 w는 60으로 나눈 값이 된다. b = ȳ − w·x̄에서 w·x̄는 그대로라 b는 변하지 않는다.</p>'},
       {k:'short',q:`새 식으로 ${mins}분일 때 예측 점수를 구하고, ${CIR[1]}의 결과와 비교하시오.`,a:`${fh(wm)} × ${mins}${bS(L.b)} = ${dec(pq)}. ${CIR[1]}의 결과와 같다. 단위만 바뀌었을 뿐 같은 관계를 나타내기 때문이다.`}];
     return{t:'reg',title:'회귀식의 성질과 단위 변환',stem,qs};
   }return null;
@@ -944,9 +945,9 @@ BANK.push(
  ['perc','essay','단일 퍼셉트론이 XOR 문제를 풀 수 없는 이유와 해결 방법을 설명하시오.','단일 퍼셉트론의 결정 경계는 [[직선 하나]]인데 XOR는 [[선형 분리가 불가능]]하다. [[OR와 NAND의 출력을 AND로 합치는]] 다층 퍼셉트론으로 풀 수 있다.'],
  ['perc','essay','퍼셉트론 갱신에서 입력값이 0인 가중치가 바뀌지 않는 이유를 설명하시오.','갱신량이 [[η(y − ŷ)xᵢ]]이므로 xᵢ = 0이면 [[갱신량이 0]]이다. 그 입력은 이번 예측에 [[영향을 주지 않았기]] 때문이다.'],
  ['perc','essay','다층 퍼셉트론에 비선형 활성화 함수가 필요한 이유를 설명하시오.','활성화 함수 없이 층을 쌓으면 [[전체가 하나의 선형식]]이 되어 단일층과 같아진다. 비선형 함수가 있어야 [[XOR 같은 비선형 문제]]를 풀 수 있다.'],
- ['nn','essay','역전파와 경사하강법의 역할 차이를 설명하시오.','역전파는 [[손실에 대한 각 가중치의 기울기를 계산]]하고, 경사하강법은 그 기울기로 [[가중치를 실제로 수정]]한다(w ← w − η·∂L/∂w).'],
+ ['nn','essay','역전파와 경사하강법의 역할 차이를 설명하시오.','역전파는 [[손실에 대한 각 가중치의 기울기를 계산]]하고, 경사하강법은 그 기울기로 [[가중치를 실제로 수정]]한다(w ← w − η·<span class="frac"><span>∂L</span><span>∂w</span></span>).'],
  ['nn','essay','ReLU가 계단함수와 다른 점을 설명하시오.','계단함수는 0 또는 1만 출력하지만 ReLU는 z > 0이면 [[z의 크기를 그대로]] 다음 층에 전달한다.'],
- ['nn','essay','기울기의 부호에 따라 가중치가 어떻게 바뀌는지 설명하시오.','w ← w − η·∂L/∂w이므로 기울기가 [[음수면 가중치가 증가]]하고 [[양수면 감소]]해 손실이 줄어드는 방향으로 움직인다.'],
+ ['nn','essay','기울기의 부호에 따라 가중치가 어떻게 바뀌는지 설명하시오.','w ← w − η·<span class="frac"><span>∂L</span><span>∂w</span></span>이므로 기울기가 [[음수면 가중치가 증가]]하고 [[양수면 감소]]해 손실이 줄어드는 방향으로 움직인다.'],
  ['nn','short','순전파와 손실 함수를 각각 설명하시오.','순전파: [[입력에서 출력 방향]]으로 값을 계산하는 과정 / 손실 함수: 예측과 정답의 [[차이를 수치로]] 나타낸 함수(이진 분류는 이진 교차 엔트로피)'],
  ['deep','essay','기울기 소실이 무엇이며 ReLU가 이를 완화하는 이유를 설명하시오.','역전파에서 [[앞쪽 층으로 갈수록 기울기가 작아져]] 학습이 잘 안 되는 현상이다. sigmoid는 기울기가 작은 영역이 있지만 ReLU는 [[z > 0에서 기울기가 1]]이라 곱해져도 덜 작아진다(항상 1이라는 뜻은 아니다).'],
  ['deep','essay','최대 풀링의 효과를 설명하시오.','특성 맵의 [[크기를 줄이고]] [[강한 반응을 유지]]하며 [[위치 변화에 둔감]]하게 만든다. 학습되는 가중치는 없다.'],
@@ -978,7 +979,7 @@ const near=(v,st,f=nv)=>[1,-1,2,-2,3,-3].map(k=>f(v+k*st));
 function eqS(w,b){w=r3(w);b=r3(b);let s='ŷ = ';if(w===0)return s+n2(b);s+=(w===1?'':w===-1?'−':n2(w))+'x';if(b>0)s+=' + '+n2(b);else if(b<0)s+=' − '+n2(-b);return s;}
 function linS(terms,c){let s='';terms.forEach(([k,v])=>{k=r3(k);if(k===0)return;const a=Math.abs(k),t=(a===1?'':nv(a))+v;s+=s?(k<0?' − ':' + ')+t:(k<0?'−':'')+t;});c=r3(c);if(c!==0||!s)s+=s?(c<0?' − ':' + ')+nv(Math.abs(c)):nv(c);return s;}
 const grid=m=>`<div class="tw"><table class="grid"><tbody>${m.map(r=>`<tr>${r.map(c=>`<td>${mn(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-const mat=m=>'['+m.map(r=>r.map(v=>nv(v)).join(', ')).join(' / ')+']';
+const mat=m=>`<span class="mx">${m.map(r=>`<span>${r.map(v=>`<i>${nv(v)}</i>`).join('')}</span>`).join('')}</span>`;
 const TNAME={basic:'기계학습 기초',reg:'선형회귀',knn:'k-NN',logi:'로지스틱 회귀',svm:'SVM',tree:'의사결정트리',unsup:'비지도학습(k-means, PCA)',rl:'강화학습과 성능 평가',perc:'퍼셉트론',nn:'인공신경망',deep:'심층신경망·CNN·RNN'};
 
 /* ---------- 선형회귀 ---------- */
@@ -1268,18 +1269,18 @@ function mRelu(){
   }return null;
 }
 function mChainCore(){const g=pick([1,2,-1]),v=pick([0.5,2,1.5]),k3=pick([0.5,2,-1]),k2=pick([0.5,2,3]),x=pick([1,2,3]);return{g,v,k3,k2,x,gr:g*v*k3*k2*x};}
-const chainStem=c=>`<p>h⁽¹⁾ = w₁x₁, h⁽²⁾ = ${nv(c.k2)}h⁽¹⁾, h⁽³⁾ = ${nv(c.k3)}h⁽²⁾, ŷ = ${nv(c.v)}h⁽³⁾이고 x₁ = ${c.x}, ∂L/∂ŷ = ${nv(c.g)}이다.</p>`;
+const chainStem=c=>`<p>h⁽¹⁾ = w₁x₁, h⁽²⁾ = ${nv(c.k2)}h⁽¹⁾, h⁽³⁾ = ${nv(c.k3)}h⁽²⁾, ŷ = ${nv(c.v)}h⁽³⁾이고 x₁ = ${c.x}, <span class="frac"><span>∂L</span><span>∂ŷ</span></span> = ${nv(c.g)}이다.</p>`;
 function mChain(){
   for(let t=0;t<50;t++){const c=mChainCore();
-  const it=mc('nn',chainStem(c)+'<p>연쇄법칙으로 구한 ∂L/∂w₁은?</p>',nv(c.gr),[nv(c.g*c.v*c.k3*c.x),nv(c.g*c.v*c.k3*c.k2),nv(c.g*(c.v+c.k3+c.k2)*c.x),nv(c.g*c.v*c.x),nv(-c.gr),nv(c.gr*2)],
-    `∂L/∂w₁ = ∂L/∂ŷ × ∂ŷ/∂h⁽³⁾ × ∂h⁽³⁾/∂h⁽²⁾ × ∂h⁽²⁾/∂h⁽¹⁾ × ∂h⁽¹⁾/∂w₁ = ${pn(nv(c.g))} × ${nv(c.v)} × ${pn(nv(c.k3))} × ${nv(c.k2)} × ${c.x} = ${nv(c.gr)}`);if(it)return it;}return null;
+  const it=mc('nn',chainStem(c)+'<p>연쇄법칙으로 구한 <span class="frac"><span>∂L</span><span>∂w₁</span></span>은?</p>',nv(c.gr),[nv(c.g*c.v*c.k3*c.x),nv(c.g*c.v*c.k3*c.k2),nv(c.g*(c.v+c.k3+c.k2)*c.x),nv(c.g*c.v*c.x),nv(-c.gr),nv(c.gr*2)],
+    `<span class="frac"><span>∂L</span><span>∂w₁</span></span> = <span class="frac"><span>∂L</span><span>∂ŷ</span></span> × <span class="frac"><span>∂ŷ</span><span>∂h⁽³⁾</span></span> × <span class="frac"><span>∂h⁽³⁾</span><span>∂h⁽²⁾</span></span> × <span class="frac"><span>∂h⁽²⁾</span><span>∂h⁽¹⁾</span></span> × <span class="frac"><span>∂h⁽¹⁾</span><span>∂w₁</span></span> = ${pn(nv(c.g))} × ${nv(c.v)} × ${pn(nv(c.k3))} × ${nv(c.k2)} × ${c.x} = ${nv(c.gr)}`);if(it)return it;}return null;
 }
 function mGD(d){
   if(d>=4){const c=mChainCore(),w=pick([0.5,1,-1,2]),eta=pick([0.1,0.01,0.5]),nw=w-eta*c.gr;
     return mc('nn',chainStem(c)+`<p>현재 w₁ = ${mn(w)}, 학습률 η = ${eta}일 때 경사하강법으로 한 번 갱신한 w₁은?</p>`,nv(nw),[nv(w+eta*c.gr),nv(w-c.gr),nv(w-eta*c.g*c.v*c.k3*c.k2),nv(eta*c.gr),nv(w-eta),nv(w+eta)],
-      `∂L/∂w₁ = ${pn(nv(c.g))}×${nv(c.v)}×${pn(nv(c.k3))}×${nv(c.k2)}×${c.x} = ${nv(c.gr)} → w₁ ← ${mn(w)} − ${eta} × ${pn(nv(c.gr))} = ${nv(nw)}`);}
+      `<span class="frac"><span>∂L</span><span>∂w₁</span></span> = ${pn(nv(c.g))}×${nv(c.v)}×${pn(nv(c.k3))}×${nv(c.k2)}×${c.x} = ${nv(c.gr)} → w₁ ← ${mn(w)} − ${eta} × ${pn(nv(c.gr))} = ${nv(nw)}`);}
   const w=pick([0.5,1,-0.5,2,1.5]),eta=pick([0.1,0.5,0.01,0.2]),g=pick([-4,-3,-2,-1,1,2,3,5]),nw=w-eta*g;
-  return mc('nn',`<p>가중치 w = ${mn(w)}, 학습률 η = ${eta}, 손실에 대한 기울기 ∂L/∂w = ${mn(g)}일 때 경사하강법으로 갱신한 w와 변화 방향은?</p>`,`${nv(nw)} · ${g<0?'증가':'감소'}`,[`${nv(w+eta*g)} · ${g<0?'감소':'증가'}`,`${nv(w-g)} · ${g<0?'증가':'감소'}`,`${nv(nw)} · ${g<0?'감소':'증가'}`,`${nv(eta*g)} · ${g<0?'감소':'증가'}`,`${nv(w+eta*g)} · ${g<0?'증가':'감소'}`],
+  return mc('nn',`<p>가중치 w = ${mn(w)}, 학습률 η = ${eta}, 손실에 대한 기울기 <span class="frac"><span>∂L</span><span>∂w</span></span> = ${mn(g)}일 때 경사하강법으로 갱신한 w와 변화 방향은?</p>`,`${nv(nw)} · ${g<0?'증가':'감소'}`,[`${nv(w+eta*g)} · ${g<0?'감소':'증가'}`,`${nv(w-g)} · ${g<0?'증가':'감소'}`,`${nv(nw)} · ${g<0?'감소':'증가'}`,`${nv(eta*g)} · ${g<0?'감소':'증가'}`,`${nv(w+eta*g)} · ${g<0?'증가':'감소'}`],
     `w ← ${mn(w)} − ${eta} × ${pn(mn(g))} = ${nv(nw)}. 기울기가 ${g<0?'음수면 가중치가 증가':'양수면 가중치가 감소'}한다.`);
 }
 /* ---------- 심층신경망·CNN·RNN·코드 ---------- */
@@ -1296,10 +1297,10 @@ function mConv(d){
     const stem=`<p>입력과 커널(2×2)이 다음과 같다. 합성곱은 같은 위치의 값끼리 곱해서 더한다.</p><div class="pair"><div><span class="mut">입력</span>${grid(I)}</div><div><span class="mut">커널</span>${grid(K)}</div></div>`;
     if(d>=4){const M=convMap(I,K,2),M1=convMap(I,K,1);
       return mc('deep',stem+'<p>보폭(stride) 2로 합성곱한 특성 맵은?</p>',mat(M),[mat([[M1[0][0],M1[0][1]],[M1[1][0],M1[1][1]]]),mat(convMap(I,Kf,2)),mat(convMap(I,ones,2)),mat(M.map(r=>r.map(v=>Math.max(0,v)+1))),mat([[M[0][1],M[0][0]],[M[1][1],M[1][0]]])],
-        `보폭 2이면 커널이 (1행 1열), (1행 3열), (3행 1열), (3행 3열)에서 시작한다. 각 위치에서 곱의 합 → ${mat(M)}. 출력 크기 (4 − 2) ÷ 2 + 1 = 2`);}
+        `보폭 2이면 커널이 (1행 1열), (1행 3열), (3행 1열), (3행 3열)에서 시작한다. 각 위치에서 곱의 합 → ${mat(M)}. 출력 크기 <span class="frac"><span>4 − 2</span><span>2</span></span> + 1 = 2`);}
     const M=convMap(I,K,1),r=R(0,2),c=R(0,2),oth=shuffle(M.flat().filter((_,i)=>i!==r*3+c));
     return mc('deep',stem+`<p>보폭 1로 합성곱한 특성 맵(3×3)의 ${r+1}행 ${c+1}열 값은?</p>`,mn(M[r][c]),[mn(convMap(I,ones,1)[r][c]),mn(convMap(I,Kf,1)[r][c]),...oth.map(mn),...near(M[r][c],1,mn)],
-      `입력의 ${r+1}~${r+2}행, ${c+1}~${c+2}열 부분과 커널을 같은 위치끼리 곱해 더하면 ${M[r][c]}. 특성 맵 크기는 (4 − 2) ÷ 1 + 1 = 3`);
+      `입력의 ${r+1}~${r+2}행, ${c+1}~${c+2}열 부분과 커널을 같은 위치끼리 곱해 더하면 ${M[r][c]}. 특성 맵 크기는 <span class="frac"><span>4 − 2</span><span>1</span></span> + 1 = 3`);
   }return null;
 }
 function mPool(){
@@ -1329,7 +1330,7 @@ const TF={
  basic:{T:['지도학습은 입력 데이터와 레이블(정답)을 함께 학습한다.','비지도학습의 대표적인 예로 군집화와 차원 축소가 있다.','강화학습은 환경과 상호 작용하며 보상을 최대화하는 행동 규칙을 학습한다.','결측치는 제거하거나 평균값·중앙값·최빈값 등 대푯값으로 대체할 수 있다.','이상치는 정상적인 데이터 분포 범위 밖에 위치하는 값이다.','회귀는 연속적인 값을, 분류는 정해진 범주를 예측한다.','양질의 데이터는 학습된 모델의 성능을 결정하는 중요한 요인이다.'],
   F:[['비지도학습은 레이블이 있는 데이터로 정답을 맞히도록 학습한다.','레이블이 없는 데이터에서 숨겨진 구조를 찾는다.'],['회귀는 정해진 범주 중 하나를 고르는 문제이다.','회귀는 연속적인 값을 예측한다.'],['결측치는 항상 0으로 바꾸어 처리해야 한다.','제거하거나 평균·중앙값·최빈값 등으로 대체한다.'],['이상치는 발견 즉시 삭제하는 것이 원칙이다.','실제 값일 수 있으므로 원인을 확인한 뒤 처리한다.'],['로지스틱 회귀는 이름에 회귀가 있으므로 연속값을 예측하는 모델이다.','로지스틱 회귀는 분류 알고리즘이다.'],['강화학습은 레이블이 있는 데이터에서 숨겨진 구조를 찾는다.','강화학습은 행동과 보상으로 학습한다.']]},
  reg:{T:['최소제곱법은 오차 제곱합이 최소가 되도록 w와 b를 정한다.','이상치 하나가 기울기와 절편을 크게 바꿀 수 있다.','관측 범위 밖의 값을 예측하는 외삽은 내삽보다 신뢰도가 낮다.','곡선 관계의 데이터는 직선 모델로 잘 표현되지 않을 수 있다.','모든 y값에 같은 수를 더하면 기울기는 그대로이고 절편만 변한다.','예측선이 전체적으로 실제값보다 위에 있으면 b를 줄인다.'],
-  F:[['기울기 w는 Σ(x − x̄)(y − ȳ) ÷ Σ(y − ȳ)²로 구한다.','분모는 Σ(x − x̄)²이다.'],['절편은 b = ȳ + w·x̄로 구한다.','b = ȳ − w·x̄이다.'],['관측 범위를 조금 벗어난 예측은 내삽이다.','범위 밖이면 조금만 벗어나도 외삽이다.'],['다른 자료와 크게 다른 값은 잘못된 값이므로 즉시 삭제해야 한다.','원인을 확인한 뒤 처리해야 한다.'],['선형회귀의 예측값은 항상 0과 1 사이이다.','선형회귀는 예측값의 범위에 제한이 없다.'],['x의 평균 위치(x = x̄)에 추가된 이상치는 기울기를 크게 바꾼다.','x − x̄ = 0이라 기울기는 그대로이고 절편만 변한다.']]},
+  F:[['기울기 w는 <span class="frac"><span>Σ(x − x̄)(y − ȳ)</span><span>Σ(y − ȳ)²</span></span>로 구한다.','분모는 Σ(x − x̄)²이다.'],['절편은 b = ȳ + w·x̄로 구한다.','b = ȳ − w·x̄이다.'],['관측 범위를 조금 벗어난 예측은 내삽이다.','범위 밖이면 조금만 벗어나도 외삽이다.'],['다른 자료와 크게 다른 값은 잘못된 값이므로 즉시 삭제해야 한다.','원인을 확인한 뒤 처리해야 한다.'],['선형회귀의 예측값은 항상 0과 1 사이이다.','선형회귀는 예측값의 범위에 제한이 없다.'],['x의 평균 위치(x = x̄)에 추가된 이상치는 기울기를 크게 바꾼다.','x − x̄ = 0이라 기울기는 그대로이고 절편만 변한다.']]},
  knn:{T:['k-NN은 가장 가까운 k개 이웃의 다수결로 범주를 정한다.','k가 너무 작으면 이상치의 영향을 크게 받는다.','k가 너무 크면 멀리 떨어진 데이터까지 참여해 가까운 주변의 특성이 약해진다.','이진 분류에서는 동점을 피하려고 홀수 k를 많이 사용한다.','특성의 단위가 바뀌면 거리가 달라져 분류 결과가 바뀔 수 있다.','정규화나 표준화로 특성 값의 범위를 비슷하게 맞추면 단위 문제를 줄일 수 있다.'],
   F:[['k가 클수록 항상 분류 성능이 좋아진다.','k가 너무 크면 먼 데이터까지 반영되어 오히려 나빠질 수 있다.'],['k-NN의 k는 만들 군집의 개수이다.','참고할 이웃의 수이다(군집 수는 k-means의 k).'],['k-NN은 거리를 쓰지 않으므로 단위의 영향을 받지 않는다.','거리 기반이라 단위·스케일에 민감하다.'],['같은 데이터라면 k값이 달라도 분류 결과는 항상 같다.','다수결에 참여하는 이웃 수가 바뀌어 결과가 달라질 수 있다.'],['이진 분류에서는 짝수 k를 써야 동점이 생기지 않는다.','홀수 k를 써야 동점을 피한다.']]},
  logi:{T:['로지스틱 회귀는 선형 결합 z에 시그모이드 함수를 적용해 0과 1 사이의 확률을 구한다.','시그모이드 함수 f(z)는 z = 0일 때 0.5이다.','임곗값이 0.5일 때 결정 경계는 z = 0인 지점이다.','임곗값을 바꿔도 모델이 계산한 확률은 변하지 않는다.','임곗값 0.5는 필수 규칙이 아니며 문제에 따라 정할 수 있다.','계수가 크다는 이유만으로 그 특성이 더 중요하다고 단정할 수 없다.','상관관계를 인과관계로 해석하지 않는다.'],
@@ -1340,12 +1341,12 @@ const TF={
   F:[['지니 불순도가 클수록 같은 범주끼리 잘 모여 있다.','작을수록 잘 모여 있다.'],['두 노드의 지니 불순도는 단순 평균해서 비교한다.','데이터 수로 가중평균한다.'],['트리를 깊게 만들수록 새로운 데이터에서도 항상 성능이 좋아진다.','과적합으로 새 데이터 성능이 떨어질 수 있다.'],['한 범주만 있는 노드의 지니 불순도는 1이다.','0이다.']]},
  unsup:{T:['군집화는 레이블 없이 비슷한 데이터끼리 묶는다.','k-means는 데이터를 가장 가까운 중심에 할당한 뒤 중심을 평균으로 갱신하는 과정을 반복한다.','k-means의 k는 사용자가 정하는 군집의 개수이다.','k-means는 초기 중심점에 따라 결과가 달라질 수 있다.','k-means의 중심은 평균이므로 이상치의 영향을 받는다.','PCA는 분산이 가장 큰 방향을 새 축으로 삼는다.','PCA의 새 특징은 기존 특징들을 조합해 만든다.','차원 축소를 하면 일부 정보가 손실될 수 있다.'],
   F:[['k-means의 k는 참고할 이웃의 수이다.','만들 군집의 수이다(이웃 수는 k-NN의 k).'],['군집화는 레이블로 학습한 뒤 정해진 범주로 판정한다.','그것은 분류이다.'],['PCA는 기존 특징 중 중요한 하나를 골라 남기는 방법이다.','기존 특징을 조합해 새 축을 만든다.'],['PCA를 하면 정보가 완전히 보존된다.','정보 손실이 생길 수 있다.'],['k-means는 군집이 바뀌지 않아도 정해진 횟수만큼 반복해야 끝난다.','군집이 변하지 않으면 멈춘다.'],['PCA는 특성의 단위(스케일)에 영향을 받지 않는다.','스케일에 민감하다.']]},
- rl:{T:['강화학습의 목표는 즉시 보상이 아니라 장기 누적 보상을 최대화하는 것이다.','Q(s, a)는 상태 s에서 행동 a를 했을 때 기대되는 누적 보상이다.','α는 학습률, γ는 미래 보상을 얼마나 반영할지 정하는 할인율이다.','즉시 보상이 0이어도 미래 가치 때문에 Q값이 커질 수 있다.','K-fold 교차검증에서 각 데이터는 검증에 정확히 한 번 사용된다.','정밀도는 TP ÷ (TP + FP), 재현율은 TP ÷ (TP + FN)이다.','FN의 피해가 큰 문제(예: 질병 진단)에서는 재현율이 중요하다.','임곗값을 올리면 보통 정밀도는 오르고 재현율은 내려간다.'],
-  F:[['강화학습의 목표는 매 순간의 즉시 보상을 최대화하는 것이다.','장기 누적 보상을 최대화한다.'],['γ가 클수록 미래 보상을 덜 반영한다.','γ가 클수록 미래 보상을 더 반영한다.'],['정밀도는 TP ÷ (TP + FN)이다.','그것은 재현율이다. 정밀도는 TP ÷ (TP + FP).'],['FP의 피해가 큰 문제(예: 정상 메일을 스팸 처리)에서는 재현율이 더 중요하다.','FP 피해가 크면 정밀도가 중요하다.'],['임곗값을 올리면 모델이 계산한 확률 자체가 바뀐다.','확률은 그대로이고 분류만 바뀐다.'],['K-fold 교차검증에서 검증에 쓴 데이터는 다른 회차의 학습에도 쓰지 않는다.','나머지 회차에서는 학습에 쓰인다.'],['탐험 없이 활용만 해도 항상 최적의 행동을 찾을 수 있다.','활용과 탐험의 균형이 필요하다.']]},
+ rl:{T:['강화학습의 목표는 즉시 보상이 아니라 장기 누적 보상을 최대화하는 것이다.','Q(s, a)는 상태 s에서 행동 a를 했을 때 기대되는 누적 보상이다.','α는 학습률, γ는 미래 보상을 얼마나 반영할지 정하는 할인율이다.','즉시 보상이 0이어도 미래 가치 때문에 Q값이 커질 수 있다.','K-fold 교차검증에서 각 데이터는 검증에 정확히 한 번 사용된다.','정밀도는 <span class="frac"><span>TP</span><span>TP + FP</span></span>, 재현율은 <span class="frac"><span>TP</span><span>TP + FN</span></span>이다.','FN의 피해가 큰 문제(예: 질병 진단)에서는 재현율이 중요하다.','임곗값을 올리면 보통 정밀도는 오르고 재현율은 내려간다.'],
+  F:[['강화학습의 목표는 매 순간의 즉시 보상을 최대화하는 것이다.','장기 누적 보상을 최대화한다.'],['γ가 클수록 미래 보상을 덜 반영한다.','γ가 클수록 미래 보상을 더 반영한다.'],['정밀도는 <span class="frac"><span>TP</span><span>TP + FN</span></span>이다.','그것은 재현율이다. 정밀도는 <span class="frac"><span>TP</span><span>TP + FP</span></span>.'],['FP의 피해가 큰 문제(예: 정상 메일을 스팸 처리)에서는 재현율이 더 중요하다.','FP 피해가 크면 정밀도가 중요하다.'],['임곗값을 올리면 모델이 계산한 확률 자체가 바뀐다.','확률은 그대로이고 분류만 바뀐다.'],['K-fold 교차검증에서 검증에 쓴 데이터는 다른 회차의 학습에도 쓰지 않는다.','나머지 회차에서는 학습에 쓰인다.'],['탐험 없이 활용만 해도 항상 최적의 행동을 찾을 수 있다.','활용과 탐험의 균형이 필요하다.']]},
  perc:{T:['퍼셉트론은 z = Σwᵢxᵢ + b를 계산해 계단함수로 0 또는 1을 출력한다.','퍼셉트론의 결정 경계는 z = 0인 직선이다.','실제값이 1인데 0으로 예측하면 z가 커지는 방향으로 가중치를 갱신한다.','입력값이 0인 가중치는 갱신되지 않는다.','단일 퍼셉트론은 선형 분리 가능한 문제만 풀 수 있다.','XOR는 OR, NAND, AND를 조합한 다층 퍼셉트론으로 풀 수 있다.','다층 퍼셉트론의 입력층은 계산을 하지 않는다.'],
   F:[['단일 퍼셉트론으로 XOR 문제를 풀 수 있다.','XOR는 선형 분리가 불가능하다.'],['예측이 맞아도 가중치는 매번 η만큼 증가한다.','y − ŷ = 0이면 바뀌지 않는다.'],['갱신 식은 wᵢ ← wᵢ + η(ŷ − y)xᵢ이다.','η(y − ŷ)xᵢ이다.'],['입력값이 0이어도 그 가중치는 η(y − ŷ)만큼 바뀐다.','xᵢ = 0이면 갱신량이 0이다.'],['다층 퍼셉트론은 활성화 함수 없이도 비선형 문제를 풀 수 있다.','비선형 활성화 함수가 필요하다.']]},
  nn:{T:['활성화 함수 없이 층을 쌓으면 전체가 하나의 선형식이 된다.','ReLU(z) = max(0, z)는 양수일 때 크기를 그대로 다음 층에 전달한다.','순전파는 입력에서 출력 방향으로 값을 계산하는 과정이다.','역전파는 손실에 대한 각 가중치의 기울기를 계산하는 과정이다.','실제 가중치 수정은 경사하강법이 한다.','기울기가 음수이면 경사하강법으로 가중치가 증가한다.','이진 분류의 손실 함수로 이진 교차 엔트로피를 사용한다.'],
-  F:[['역전파는 가중치를 직접 수정하는 과정이다.','기울기 계산이고, 수정은 경사하강법이 한다.'],['기울기가 양수이면 가중치를 증가시킨다.','양수면 감소시킨다.'],['활성화 함수 없이 층을 많이 쌓으면 XOR 같은 비선형 문제를 풀 수 있다.','하나의 선형식이 되어 풀 수 없다.'],['ReLU는 계단함수처럼 0 또는 1만 출력한다.','양수면 z를 그대로 출력한다.'],['경사하강법 식은 w ← w + η·∂L/∂w이다.','w ← w − η·∂L/∂w이다.']]},
+  F:[['역전파는 가중치를 직접 수정하는 과정이다.','기울기 계산이고, 수정은 경사하강법이 한다.'],['기울기가 양수이면 가중치를 증가시킨다.','양수면 감소시킨다.'],['활성화 함수 없이 층을 많이 쌓으면 XOR 같은 비선형 문제를 풀 수 있다.','하나의 선형식이 되어 풀 수 없다.'],['ReLU는 계단함수처럼 0 또는 1만 출력한다.','양수면 z를 그대로 출력한다.'],['경사하강법 식은 w ← w + η·<span class="frac"><span>∂L</span><span>∂w</span></span>이다.','w ← w − η·<span class="frac"><span>∂L</span><span>∂w</span></span>이다.']]},
  deep:{T:['은닉층이 여러 개인 신경망을 심층신경망(DNN)이라 한다.','앞쪽 층으로 갈수록 기울기가 작아져 학습이 잘 안 되는 현상을 기울기 소실이라 한다.','ReLU는 z > 0에서 기울기가 1이라 기울기 소실을 완화한다.','CNN의 합성곱은 커널과 같은 위치의 값끼리 곱해서 더한다.','최대 풀링은 크기를 줄이고 강한 반응을 남기며, 학습되는 가중치가 없다.','CNN은 같은 커널을 이미지 전체에 쓰는 가중치 공유를 한다.','RNN은 이전 은닉 상태를 사용하므로 입력 순서가 바뀌면 결과도 바뀐다.','RNN은 순서가 길어지면 오래전 정보를 활용하기 어렵다.'],
   F:[['ReLU를 쓰면 전체 기울기가 항상 1이 되어 기울기 소실이 완전히 사라진다.','z > 0에서만 기울기 1이며 완화될 뿐이다.'],['최대 풀링 층에도 학습되는 가중치가 있다.','풀링에는 학습되는 가중치가 없다.'],['RNN은 입력 순서가 바뀌어도 결과가 같다.','이전 상태를 쓰므로 결과가 바뀐다.'],['보폭(stride)을 키우면 특성 맵의 크기가 커진다.','보폭이 커지면 특성 맵이 작아진다.'],['층 수가 많은 신경망을 넓은 신경망이라 한다.','층이 많으면 깊고, 뉴런이 많으면 넓다.'],['sklearn에서 model.coef_[0]은 절편, model.intercept_는 기울기이다.','coef_[0]이 기울기, intercept_가 절편이다.']]}
 };
@@ -1374,7 +1375,7 @@ function mReg1(d){
     const ys=xs.map(x=>w0*x+b0+(d<=1?pick([0,0,1,-1]):R(-3,3)*(sc>1?2:1))),L=linreg(xs,ys);if(10%L.w.d||(d>=5?10%L.b.d:L.b.d!==1))continue;
     const w=fv(L.w),b=fv(L.b),xb=fv(L.xbar),yb=fv(L.ybar),sxy=xs.reduce((s,x,i)=>s+x*ys[i],0),sxx=xs.reduce((s,x)=>s+x*x,0);
     const q=`<p>다음 자료로 구한 선형회귀식 ŷ = wx + b는?</p>`+tbl(['x',...xs],[['y',...ys]]);
-    return mc('reg',q,eqS(w,b),[[eqS(w,yb+w*xb),'b = ȳ + w·x̄로 부호를 잘못 씀'],[eqS(w,yb),'b 자리에 ȳ를 그대로 씀'],[eqS(-w,yb+w*xb),'편차곱의 부호를 반대로 계산'],[eqS(sxy/sxx,0),'평균을 빼지 않고 Σxy ÷ Σx²로 계산'],[eqS(w,b+w),'b를 구할 때 x̄를 잘못 대입'],[eqS(w+1,yb-(w+1)*xb),'편차곱의 합을 잘못 더함']],
+    return mc('reg',q,eqS(w,b),[[eqS(w,yb+w*xb),'b = ȳ + w·x̄로 부호를 잘못 씀'],[eqS(w,yb),'b 자리에 ȳ를 그대로 씀'],[eqS(-w,yb+w*xb),'편차곱의 부호를 반대로 계산'],[eqS(sxy/sxx,0),'평균을 빼지 않고 <span class="frac"><span>Σxy</span><span>Σx²</span></span>로 계산'],[eqS(w,b+w),'b를 구할 때 x̄를 잘못 대입'],[eqS(w+1,yb-(w+1)*xb),'편차곱의 합을 잘못 더함']],
       S(st_(1,'평균과 편차를 표로 정리한다.'))+regSol(xs,ys,L)+`<b>답</b> ${eqS(w,b)}`);
   }return null;
 }
@@ -1420,7 +1421,7 @@ function mSvm2(d){
     const s1=pm(),pts=shuffle([mk(s1*k1),mk(-s1*k2),mk(0)]);if(pts.some(v=>!v))continue;pts.forEach((v,i)=>v.n='PQR'[i]);
     const lab=(f,full)=>f===0?'경계 위':`${f>0?'○':'△'}·마진 ${Math.abs(f)<(full?gap:h)?'안':'밖'}`,cb=g=>pts.map(v=>`${v.n}: ${g(v)}`).join(', ');
     const qq=`<p>두 범주 ○, △의 학습 데이터로 Hard-margin SVM을 학습했더니 결정 경계가 ${yxc(mid)}였다(○는 아래쪽). 새 데이터 ${pts.map(v=>`${v.n}(${v.x}, ${v.y})`).join(', ')}를 분류하고, 각 데이터가 마진 안쪽(결정 경계와의 거리 < 마진)에 있는지 판단한 것은?</p>`+tbl(['데이터','좌표','범주'],D.map(v=>[v.n,`(${v.x}, ${v.y})`,v.c?'△':'○']));
-    const exp=S(st_(1,`결정 경계 x − y + ${mid} = 0. 마진은 가장 가까운 학습 데이터까지의 거리이다. 가장 가까운 데이터의 |f| = ${h}이므로 ${h} ÷ √2 = ${kos(h,2)}`),st_(2,'새 데이터마다 f = x − y + '+mid+'의 부호로 범주를, |f| ÷ √2를 마진과 비교해 안/밖을 정한다.'),
+    const exp=S(st_(1,`결정 경계 x − y + ${mid} = 0. 마진은 가장 가까운 학습 데이터까지의 거리이다. 가장 가까운 데이터의 |f| = ${h}이므로 ${frac(h,'√2')} = ${kos(h,2)}`),st_(2,'새 데이터마다 f = x − y + '+mid+'의 부호로 범주를, <span class="frac"><span>|f|</span><span>√2</span></span>를 마진과 비교해 안/밖을 정한다.'),
       ...pts.map(v=>`${v.n}: f = ${mn(v.f)} → ${v.f===0?'경계 위':`${v.f>0?'○':'△'}, 거리 ${kos(Math.abs(v.f),2)} ${Math.abs(v.f)<h?'<':'>'} 마진 ${kos(h,2)} → 마진 ${Math.abs(v.f)<h?'안':'밖'}`}`),`<b>답</b> ${cb(v=>lab(v.f))}`);
     return mc('svm',qq,cb(v=>lab(v.f)),[[cb(v=>lab(v.f,true)),'마진 대신 전체 마진 폭(마진 × 2)과 비교'],[cb(v=>v.f===0?'○·마진 안':lab(v.f)),'결정 경계 위(f = 0)를 ○로 판정'],[cb(v=>v.f===0?'△·마진 안':lab(v.f)),'결정 경계 위(f = 0)를 △로 판정'],[cb(v=>lab(-v.f)),'f의 부호를 반대로 해석'],[cb(v=>v.f===0?'경계 위':`${v.f>0?'○':'△'}·마진 밖`),'마진 안쪽을 확인하지 않음']],exp);
   }return null;
@@ -1473,12 +1474,12 @@ function mEval1(d){
   let TP,FP,FN,TN;for(let t=0;t<500;t++){TP=pick([40,45,60,72,80,90]);FP=pick([5,10,15,18,20,24,30,40]);FN=pick([5,8,10,15,18,20,30,40]);TN=(TP+FP+FN<100?100:200)-TP-FP-FN;if((TP*1000)%(TP+FP)===0&&(TP*1000)%(TP+FN)===0&&TP+FP!==TP+FN)break;}
   const pc=v=>trim((v*100).toFixed(1))+'%',P=TP/(TP+FP),Rc=TP/(TP+FN),A=(TP+TN)/(TP+FP+FN+TN);
   const tb=tbl(['','예측 Positive','예측 Negative'],[['실제 Positive',`TP ${TP}`,`FN ${FN}`],['실제 Negative',`FP ${FP}`,`TN ${TN}`]]);
-  const ex=S(st_(1,`정밀도 = TP ÷ (TP + FP) = ${TP} ÷ ${TP+FP} = ${pc(P)} (Positive라고 예측한 것 중 진짜)`),st_(2,`재현율 = TP ÷ (TP + FN) = ${TP} ÷ ${TP+FN} = ${pc(Rc)} (실제 Positive 중 찾아낸 것)`),`참고: 정확도 = (TP + TN) ÷ 전체 = ${pc(A)}`);
+  const ex=S(st_(1,`정밀도 = <span class="frac"><span>TP</span><span>TP + FP</span></span> = ${frac(TP,TP+FP)} = ${pc(P)} (Positive라고 예측한 것 중 진짜)`),st_(2,`재현율 = <span class="frac"><span>TP</span><span>TP + FN</span></span> = ${frac(TP,TP+FN)} = ${pc(Rc)} (실제 Positive 중 찾아낸 것)`),`참고: 정확도 = <span class="frac"><span>TP + TN</span><span>전체</span></span> = ${pc(A)}`);
   if(d>=4){const s=pick([['암 검사에서 환자를 정상으로 놓치는 것이 가장 위험하다','재현율',Rc],['정상 메일을 스팸함으로 보내는 것이 가장 큰 문제이다','정밀도',P]]),o=s[1]==='재현율'?['정밀도',P]:['재현율',Rc];
     return mc('rl',`<p>다음 혼동행렬에서 "${s[0]}"는 상황일 때 더 중요한 지표와 그 값은?</p>`+tb,`${s[1]} · ${pc(s[2])}`,[[`${o[0]} · ${pc(o[1])}`,'FP·FN 피해와 지표를 반대로 연결'],[`${s[1]} · ${pc(o[1])}`,'정밀도·재현율 공식을 바꿔 씀'],[`${o[0]} · ${pc(s[2])}`,'지표 이름과 공식을 모두 혼동'],[`정확도 · ${pc(A)}`,'상황과 무관한 정확도를 고름'],[`${s[1]} · ${pc(A)}`,'정확도 공식으로 계산']],
       S(st_(0,`${s[1]==='재현율'?'놓치는 것(FN)의 피해가 크면 재현율':'잘못 경보(FP)의 피해가 크면 정밀도'}가 중요하다.`))+'<br>'+ex);}
   const k=Math.random()<.5,lab=k?'정밀도는':'재현율은',c=k?P:Rc,o=k?Rc:P;
-  return mc('rl',`<p>다음 혼동행렬에서 ${lab}?</p>`+tb,pc(c),[[pc(o),k?'재현율 공식 TP ÷ (TP + FN)을 씀':'정밀도 공식 TP ÷ (TP + FP)를 씀'],[pc(A),'정확도를 계산함'],[pc(TP/(TP+TN)),'TP ÷ (TP + TN)으로 계산'],[pc(k?FP/(TP+FP):FN/(TP+FN)),'분자에 TP 대신 오류 개수를 씀'],[pc(TN/(TN+FN)),'Negative 쪽 비율을 계산']],ex);
+  return mc('rl',`<p>다음 혼동행렬에서 ${lab}?</p>`+tb,pc(c),[[pc(o),k?'재현율 공식 <span class="frac"><span>TP</span><span>TP + FN</span></span>을 씀':'정밀도 공식 <span class="frac"><span>TP</span><span>TP + FP</span></span>를 씀'],[pc(A),'정확도를 계산함'],[pc(TP/(TP+TN)),'<span class="frac"><span>TP</span><span>TP + TN</span></span>으로 계산'],[pc(k?FP/(TP+FP):FN/(TP+FN)),'분자에 TP 대신 오류 개수를 씀'],[pc(TN/(TN+FN)),'Negative 쪽 비율을 계산']],ex);
 }
 /* ---------- 퍼셉트론 ---------- */
 function mPercUp(d){
@@ -1510,8 +1511,8 @@ function mRelu(){
 }
 function mChain(){
   for(let t=0;t<50;t++){const c=mChainCore();
-    const it=mc('nn',chainStem(c)+'<p>연쇄법칙으로 구한 ∂L/∂w₁은?</p>',nv(c.gr),[[nv(c.g*c.v*c.k3*c.x),'∂h⁽²⁾/∂h⁽¹⁾ 하나를 빠뜨림'],[nv(c.g*c.v*c.k3*c.k2),'마지막 ∂h⁽¹⁾/∂w₁ = x₁을 곱하지 않음'],[nv(c.g*(c.v+c.k3+c.k2)*c.x),'곱하지 않고 더함'],[nv(c.g*c.v*c.x),'중간층 미분을 모두 빠뜨림'],[nv(-c.gr),'부호를 반대로 씀'],[nv(c.gr*2),'계산 실수']],
-      S(st_(1,'출력에서 거꾸로 각 단계의 미분을 구한다.'),`∂L/∂ŷ = ${nv(c.g)}, ∂ŷ/∂h⁽³⁾ = ${nv(c.v)}, ∂h⁽³⁾/∂h⁽²⁾ = ${nv(c.k3)}, ∂h⁽²⁾/∂h⁽¹⁾ = ${nv(c.k2)}, ∂h⁽¹⁾/∂w₁ = x₁ = ${c.x}`,st_(2,`모두 곱한다: ${pn(nv(c.g))} × ${nv(c.v)} × ${pn(nv(c.k3))} × ${nv(c.k2)} × ${c.x} = ${nv(c.gr)}`),`<b>답</b> ${nv(c.gr)}`));
+    const it=mc('nn',chainStem(c)+'<p>연쇄법칙으로 구한 <span class="frac"><span>∂L</span><span>∂w₁</span></span>은?</p>',nv(c.gr),[[nv(c.g*c.v*c.k3*c.x),'<span class="frac"><span>∂h⁽²⁾</span><span>∂h⁽¹⁾</span></span> 하나를 빠뜨림'],[nv(c.g*c.v*c.k3*c.k2),'마지막 <span class="frac"><span>∂h⁽¹⁾</span><span>∂w₁</span></span> = x₁을 곱하지 않음'],[nv(c.g*(c.v+c.k3+c.k2)*c.x),'곱하지 않고 더함'],[nv(c.g*c.v*c.x),'중간층 미분을 모두 빠뜨림'],[nv(-c.gr),'부호를 반대로 씀'],[nv(c.gr*2),'계산 실수']],
+      S(st_(1,'출력에서 거꾸로 각 단계의 미분을 구한다.'),`<span class="frac"><span>∂L</span><span>∂ŷ</span></span> = ${nv(c.g)}, <span class="frac"><span>∂ŷ</span><span>∂h⁽³⁾</span></span> = ${nv(c.v)}, <span class="frac"><span>∂h⁽³⁾</span><span>∂h⁽²⁾</span></span> = ${nv(c.k3)}, <span class="frac"><span>∂h⁽²⁾</span><span>∂h⁽¹⁾</span></span> = ${nv(c.k2)}, <span class="frac"><span>∂h⁽¹⁾</span><span>∂w₁</span></span> = x₁ = ${c.x}`,st_(2,`모두 곱한다: ${pn(nv(c.g))} × ${nv(c.v)} × ${pn(nv(c.k3))} × ${nv(c.k2)} × ${c.x} = ${nv(c.gr)}`),`<b>답</b> ${nv(c.gr)}`));
     if(it)return it;}return null;
 }
 /* ---------- CNN·RNN ---------- */
@@ -1534,11 +1535,11 @@ function mConv(d){
     const cell=(r,c,s)=>`(${[0,1].map(i=>[0,1].map(j=>`${I[r*s+i][c*s+j]}×${pn(mn(K[i][j]))}`).join(' + ')).join(' + ')})`;
     if(d>=4){const M=convMap(I,K,2),M1=convMap(I,K,1);
       const it=mc('deep',stem+'<p>보폭(stride) 2로 합성곱한 특성 맵은?</p>',mat(M),[[mat([[M1[0][0],M1[0][1]],[M1[1][0],M1[1][1]]]),'보폭 1로 움직임'],[mat(convMap(I,Kf,2)),'커널을 뒤집어서 곱함'],[mat(convMap(I,ones,2)),'커널 값을 곱하지 않고 입력만 더함'],[mat([[M[0][1],M[0][0]],[M[1][1],M[1][0]]]),'위치를 좌우로 바꿔 씀'],[mat(M.map(r=>r.map(v=>Math.max(0,v)))),'합성곱 뒤에 ReLU까지 적용']],
-        S(st_(1,'출력 크기 = (4 − 2) ÷ 2 + 1 = 2. 커널 시작 위치는 (1,1), (1,3), (3,1), (3,3)이다.'),...[[0,0],[0,1],[1,0],[1,1]].map(([r,c])=>`${r+1}행 ${c+1}열: ${cell(r,c,2)} = ${M[r][c]}`),`<b>답</b> ${mat(M)}`));
+        S(st_(1,'출력 크기 = <span class="frac"><span>4 − 2</span><span>2</span></span> + 1 = 2. 커널 시작 위치는 (1,1), (1,3), (3,1), (3,3)이다.'),...[[0,0],[0,1],[1,0],[1,1]].map(([r,c])=>`${r+1}행 ${c+1}열: ${cell(r,c,2)} = ${M[r][c]}`),`<b>답</b> ${mat(M)}`));
       if(it)return it;continue;}
     const M=convMap(I,K,1),r=R(0,2),c=R(0,2),oth=shuffle(M.flat().filter((_,i)=>i!==r*3+c));
     const it=mc('deep',stem+`<p>보폭 1로 합성곱한 특성 맵(3×3)의 ${r+1}행 ${c+1}열 값은?</p>`,mn(M[r][c]),[[mn(convMap(I,ones,1)[r][c]),'커널 값을 곱하지 않고 입력만 더함'],[mn(convMap(I,Kf,1)[r][c]),'커널을 뒤집어서 곱함'],...oth.map(v=>[mn(v),'다른 위치의 값을 계산']),...near(M[r][c],1,mn).map(v=>[v,'곱셈·덧셈 계산 실수'])],
-      S(st_(1,'출력 크기 = (4 − 2) ÷ 1 + 1 = 3'),st_(2,`${r+1}행 ${c+1}열은 입력의 ${r+1}~${r+2}행, ${c+1}~${c+2}열과 커널을 겹친다.`),st_(3,`${cell(r,c,1)} = ${M[r][c]}`),`<b>답</b> ${mn(M[r][c])}`));
+      S(st_(1,'출력 크기 = <span class="frac"><span>4 − 2</span><span>1</span></span> + 1 = 3'),st_(2,`${r+1}행 ${c+1}열은 입력의 ${r+1}~${r+2}행, ${c+1}~${c+2}열과 커널을 겹친다.`),st_(3,`${cell(r,c,1)} = ${M[r][c]}`),`<b>답</b> ${mn(M[r][c])}`));
     if(it)return it;
   }return null;
 }
@@ -1640,16 +1641,16 @@ function hEval(){
   let TP,FP,FN,TN;for(let t=0;t<500;t++){TP=pick([40,45,60,80,90]);FP=pick([5,10,15,20,40]);FN=pick([5,10,15,20,40]);TN=(TP+FP+FN<100?100:200)-TP-FP-FN;if((TP*1000)%(TP+FP)===0&&(TP*1000)%(TP+FN)===0&&FP!==FN)break;}
   const pc=v=>trim((v*100).toFixed(1))+'%',P=TP/(TP+FP),Rc=TP/(TP+FN),o=[flip(),flip(),flip()];
   return hap('rl',tbl(['','예측 Positive','예측 Negative'],[['실제 Positive',`TP ${TP}`,`FN ${FN}`],['실제 Negative',`FP ${FP}`,`TN ${TN}`]]),[
-    {s:`정밀도는 ${o[0]?pc(P):pc(Rc)}이다.`,ok:o[0],why:`TP ÷ (TP + FP) = ${TP} ÷ ${TP+FP} = ${pc(P)}`},
-    {s:`재현율은 ${o[1]?pc(Rc):pc(P)}이다.`,ok:o[1],why:`TP ÷ (TP + FN) = ${TP} ÷ ${TP+FN} = ${pc(Rc)}`},
+    {s:`정밀도는 ${o[0]?pc(P):pc(Rc)}이다.`,ok:o[0],why:`<span class="frac"><span>TP</span><span>TP + FP</span></span> = ${frac(TP,TP+FP)} = ${pc(P)}`},
+    {s:`재현율은 ${o[1]?pc(Rc):pc(P)}이다.`,ok:o[1],why:`<span class="frac"><span>TP</span><span>TP + FN</span></span> = ${frac(TP,TP+FN)} = ${pc(Rc)}`},
     {s:`임곗값을 높이면 일반적으로 재현율은 ${o[2]?'낮아진다':'높아진다'}.`,ok:o[2],why:'Positive 예측이 줄어 재현율은 보통 낮아지고 정밀도는 높아진다.'}]);
 }
 function hDeep(d){
   const I=[...Array(4)].map(()=>[...Array(4)].map(()=>R(0,2))),K=[[R(-1,1),R(0,1)],[R(0,1),R(-1,1)]],M=convMap(I,K,1),r=R(0,2),c=R(0,2),o=[flip(),flip(),flip()];
   return hap('deep',`<p>입력(4×4)과 커널(2×2)이다.</p><div class="pair"><div><span class="mut">입력</span>${grid(I)}</div><div><span class="mut">커널</span>${grid(K)}</div></div>`,[
-    {s:`보폭 1로 합성곱하면 특성 맵의 크기는 ${o[0]?'3×3':'2×2'}이다.`,ok:o[0],why:'(4 − 2) ÷ 1 + 1 = 3 → 3×3'},
+    {s:`보폭 1로 합성곱하면 특성 맵의 크기는 ${o[0]?'3×3':'2×2'}이다.`,ok:o[0],why:'<span class="frac"><span>4 − 2</span><span>1</span></span> + 1 = 3 → 3×3'},
     {s:`보폭 1 특성 맵의 ${r+1}행 ${c+1}열 값은 ${o[1]?mn(M[r][c]):mn(M[r][c]+1)}이다.`,ok:o[1],why:`겹치는 2×2 부분과 커널의 같은 위치끼리 곱해 더하면 ${M[r][c]}`},
-    {s:`보폭을 2로 바꾸면 특성 맵의 크기가 ${o[2]?'작아진다':'커진다'}.`,ok:o[2],why:'(4 − 2) ÷ 2 + 1 = 2 → 2×2로 작아진다.'}]);
+    {s:`보폭을 2로 바꾸면 특성 맵의 크기가 ${o[2]?'작아진다':'커진다'}.`,ok:o[2],why:'<span class="frac"><span>4 − 2</span><span>2</span></span> + 1 = 2 → 2×2로 작아진다.'}]);
 }
 const HAP={reg:[hReg],knn:[hKnn],logi:[hLogi],svm:[hSvm],tree:[hTree],rl:[hQ,hEval],perc:[hPerc],nn:[hNn],deep:[hDeep]};
 
@@ -1731,7 +1732,7 @@ function trCards(){const units=[...new Set(TYPES.map(t=>t[0]))],card=([u,id,lab]
 /* 실전 판단: 마스터한 유형은 공식 상자를 숨기고 방법 이름을 지운다 */
 const LOGI_R=[['로지스틱 회귀 모델 ','모델 ']],SVM_R=[['Hard-margin SVM이 선택하는 결정 경계와 그 마진은?','모든 데이터를 올바르게 나누면서 가장 가까운 데이터와의 거리가 가장 큰 경계와 그 거리는?'],['Hard-margin SVM이 선택하는 경계와 그 마진은?','모든 데이터를 올바르게 나누면서 가장 가까운 데이터와의 거리가 가장 큰 경계와 그 거리는?'],['Hard-margin SVM이 선택한 경계의 서포트 벡터와 전체 마진 폭은?','가장 넓은 여유로 나누는 경계를 정하는 데이터와 양쪽 여유를 합친 폭은?']];
 const JUDGE={
- mReg1:['선형회귀(최소제곱법): w = Σ(x − x̄)(y − ȳ) ÷ Σ(x − x̄)², b = ȳ − w·x̄',[]],
+ mReg1:['선형회귀(최소제곱법): w = <span class="frac"><span>Σ(x − x̄)(y − ȳ)</span><span>Σ(x − x̄)²</span></span>, b = ȳ − w·x̄',[]],
  mReg2:['선형회귀(최소제곱법)를 새 데이터까지 넣어 다시 계산',[]],
  mReg3:['관측 범위 안이면 내삽, 밖이면 외삽',[]],
  mKnn1:['k-NN: 거리로 가까운 순서를 정하고 k개의 다수결',[['를 k-NN으로 분류한다','를 가장 가까운 k개 데이터의 다수결로 분류한다']]],
@@ -1749,13 +1750,13 @@ const JUDGE={
  mTree3:['의사결정트리(연속형): 기준값마다 가중 지니 비교',[['의사결정트리가 선택하는 기준값은?','가장 좋은 기준값은?']]],
  mKm:['k-means: 가까운 중심에 할당 → 평균으로 중심 갱신',[['k-means(k = 2)로 다음 6개 데이터를 군집화한다.','다음 6개 데이터를 비슷한 것끼리 2개 군집으로 묶으려 한다.']]],
  mQ:['Q-learning: Q ← Q + α[r + γ·max Q′ − Q]',[]],
- mEval1:['혼동행렬: 정밀도 TP ÷ (TP + FP), 재현율 TP ÷ (TP + FN)',[]],
+ mEval1:['혼동행렬: 정밀도 <span class="frac"><span>TP</span><span>TP + FP</span></span>, 재현율 <span class="frac"><span>TP</span><span>TP + FN</span></span>',[]],
  mEval2:['K-fold: 한 부분은 검증, 나머지 K − 1번은 학습',[]],
  mGate:['퍼셉트론 출력: z > 0이면 1',[]],
  mPercUp:['퍼셉트론 갱신: wᵢ ← wᵢ + η(y − ŷ)xᵢ, b ← b + η(y − ŷ)',[]],
  mCollapse:['활성화 함수가 없으면 대입해서 하나의 선형식으로 정리',[]],
  mRelu:['순전파: z 계산 → ReLU = max(0, z) → 출력층',[]],
- mGD:['경사하강법: w ← w − η·∂L/∂w',[]],
+ mGD:['경사하강법: w ← w − η·<span class="frac"><span>∂L</span><span>∂w</span></span>',[]],
  mChain:['연쇄법칙: 출력에서 거꾸로 미분을 모두 곱한다',[]],
  mParams:['가중치 = 이웃한 층 뉴런 수의 곱의 합, 편향 = 입력층을 뺀 뉴런 수',[]],
  mConv:['합성곱: 같은 위치끼리 곱해서 더하고 보폭만큼 이동',[]],
