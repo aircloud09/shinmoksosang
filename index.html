@@ -1769,7 +1769,7 @@ function renderTrain(){
   const id=st.focus||trPick(),meta=TYPES.find(t=>t[1]===id),lv=trLv(id);st.lastTy=id;
   let it=null;for(let i=0;i<30&&!it;i++)it=GEN_BY[id](lv);const jd=trS(id).star>=1;if(jd)it=judgeIt(id,it);
   cur={mc:true,train:true,t:'train',items:[it],ty:id,lv,done:0,right:0};trT0=Date.now();
-  out.innerHTML=trBoard()+`<article class="sheet"><div class="sheet-head"><span><span class="stamp">${UNAME[meta[0]]}</span><span class="lv">난이도 ${lv}</span>${jd?'<span class="lv jd">실전 판단</span>':''}</span><span class="set-title">${jd?'유형 숨김':meta[2]}${st.focus?' · 집중 연습':''}</span></div>
+  out.innerHTML=trBoard()+`<article class="sheet"><div class="sheet-head"><span><span class="stamp">${jd?'실전 판단':UNAME[meta[0]]}</span><span class="lv">난이도 ${lv}</span></span><span class="set-title">${jd?'유형 숨김':meta[2]}${st.focus?' · 집중 연습':''}</span></div>
     ${jd?'':fbox([it.t])}<ol class="qs">${mcHTML(it,0)}</ol><div class="foot"><span class="mres" aria-live="polite"></span><button type="button" class="primary trnext">다음 문제</button></div></article>`+trCards();
   out.querySelector('.tyd').addEventListener('toggle',e=>{st.trOpen=e.target.open;save();});
 }
