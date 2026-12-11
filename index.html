@@ -2002,7 +2002,7 @@ function trBoard(){
   return `<section class="trb"><div class="trtop"><div class="trsum"><b>마스터 ${ms} / ${n}</b><div class="bar"><span style="width:${ms/n*100}%"></span></div></div>
     <div class="trbtns"><button type="button" class="primary tauto"${st.focus?'':' aria-pressed="true"'}>${st.focus?'자동 훈련으로 돌아가기':'자동 훈련 중'}</button><button type="button" class="ghost treset">훈련 기록 지우기</button></div></div>
     ${weak.length?`<p class="trw">약한 유형: ${weak.map(t=>`${t[2]} ${Math.round(trS(t[1]).c/trS(t[1]).n*100)}%`).join(' · ')}</p>`:''}
-    <p class="note">난이도 3에서 3문제 연속 정답이면 마스터(★). 이후 난이도 4, 5로 올라갑니다. 마스터한 유형은 "실전 판단"으로 나와서 공식 상자와 방법 이름이 숨겨집니다. 문항당 목표 시간 ${mmss(TGT)}. 아래 진행 상황에서 유형을 누르면 그 유형만 연습합니다.</p>
+    <p class="note">난이도 3에서 3문제 연속 정답이면 마스터(★). 이후 난이도 4, 5로 올라갑니다. 마스터한 유형은 "실전 판단"으로 나와서 공식 상자와 방법 이름이 숨겨집니다. 아래 진행 상황에서 유형을 누르면 그 유형만 연습합니다.</p>
     </section>`;
 }
 function trCards(){const units=[...new Set(TYPES.map(t=>t[0]))],card=([u,id,lab])=>{const r=trS(id),stt=trStatus(id),acc=r.n?Math.round(r.c/r.n*100)+'%':'–',avg=r.c?mmss(r.ts/Math.max(1,r.c)):'–';
@@ -2066,8 +2066,8 @@ function trainAfter(ok){
   if(ok){r.c++;r.ts+=sec;r.sk++;if(r.need&&r.sk>=2){r.need=0;msg='복습 완료. ';}
     if(r.sk>=3&&cur.lv===trLv(cur.ty)&&r.star<3){r.star++;r.sk=0;msg+=r.star===1?'마스터 달성 ★ 다음은 난이도 4입니다. ':`난이도 ${cur.lv} 통과 ${'★'.repeat(r.star)}${r.star<3?' 다음은 난이도 '+(cur.lv+1)+'입니다.':''} `;}}
   else{r.sk=0;r.need=1;msg='틀린 유형은 곧 다시 나옵니다. ';}
-  const slow=ok&&sec>TGT;save();
-  const m=out.querySelector('.mres');if(m)m.innerHTML=`${msg}풀이 시간 ${mmss(sec)}${slow?' <span class="slow">목표 시간 초과</span>':''}`;
+  save();
+  const m=out.querySelector('.mres');if(m)m.innerHTML=`${msg}풀이 시간 ${mmss(sec)}`;
   const brd=out.querySelector('section.trb');if(brd)brd.outerHTML=trBoard();const cd=out.querySelector('.tyd');if(cd){cd.outerHTML=trCards();out.querySelector('.tyd').addEventListener('toggle',e=>{st.trOpen=e.target.open;save();});}
 }
 
