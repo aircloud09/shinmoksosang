@@ -2086,6 +2086,7 @@ const st={t:'all',m:'train',d:'3',marks:{},mcs:{n:0,c:0},hf:false,tr:{},focus:nu
 try{const s=JSON.parse(localStorage.getItem('ai-qbank')||'{}');if(s.t)st.t=s.t;if(s.m)st.m=s.m;if(s.d)st.d=s.d==='base'?'2':s.d==='hard'?'4':String(s.d);if(s.marks)st.marks=s.marks;if(s.mcs)st.mcs=s.mcs;if(s.tr)st.tr=s.tr;if(s.hf)st.hf=true;if(s.trv)st.trv=s.trv;}catch(e){}
 if(!OWN&&st.m==='train')st.m='mc';
 if((st.trv||0)<2){['mGD','mQ','mEval2','mRelu','mConv','mCode','mSvm2','mReg3','mChain','mMlp','mThr','mLogi1'].forEach(id=>{const r=st.tr[id];if(r&&r.star)r.need=1;});st.trv=2;}
+if(st.trv<3){Object.values(st.tr).forEach(r=>{if(!r.star&&r.c>=3){r.star=1;r.sk=0;}else if(!r.star)r.sk=r.c;});st.trv=3;try{localStorage.setItem('ai-qbank',JSON.stringify(st));}catch(e){}}
 const save=()=>{try{localStorage.setItem('ai-qbank',JSON.stringify(st));}catch(e){}};
 const $=s=>document.querySelector(s),out=$('#out');
 function chips(el,list,key){el.innerHTML=list.map(([v,l])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${st[key]===v}">${l}</button>`).join('');
