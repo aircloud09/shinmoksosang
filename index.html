@@ -105,7 +105,10 @@ details.sol summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:
 .opt:disabled{cursor:default;opacity:.75}
 .opt.ok{border-color:var(--ok);opacity:1;box-shadow:inset 3px 0 0 var(--ok)}.opt.no{border-color:var(--no);opacity:1;box-shadow:inset 3px 0 0 var(--no)}
 .ot{min-width:0;overflow-wrap:anywhere}.on{flex:none;color:var(--ink2)}
-.fb{font-size:14px;border-left:2px solid var(--pen);padding:4px 0 4px 12px;overflow-wrap:anywhere}
+.wr{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);color:var(--ink2)}
+.gk{border:1px solid var(--line);padding:6px 10px;margin:4px 0}.gk p{margin:2px 0}
+.fb table{margin:4px 0}
+.fb{font-size:14px;line-height:1.7;border-left:2px solid var(--pen);padding:4px 0 4px 12px;overflow-wrap:anywhere}
 .fok{color:var(--ok);font-weight:700;margin-right:6px}.fno{color:var(--no);font-weight:700;margin-right:6px}
 .mres{flex:1;min-width:0;font-size:14px;font-weight:600}
 .qt p{margin:0 0 6px}.qt p:last-child{margin-bottom:0}
@@ -1337,10 +1340,306 @@ function mStmt(t){
 const ALGO=[['과거 기온과 판매량 자료로 내일의 판매량(개수)을 예측한다','선형회귀'],['공부 시간과 참여도로 합격할 확률을 구해 합격/불합격을 정한다','로지스틱 회귀'],['새 사과와 가장 비슷한 사과 몇 개의 등급을 보고 다수결로 등급을 정한다','k-NN'],['두 범주 사이에 가장 넓은 여유(마진)를 두는 경계를 찾는다','SVM'],['예/아니오 질문을 차례로 던져 분류하고, 사람이 그 규칙을 그대로 읽을 수 있어야 한다','의사결정트리'],['레이블이 없는 고객 데이터를 비슷한 고객끼리 3개 그룹으로 묶는다','k-means'],['특징이 50개인 데이터를 2개의 새 축으로 줄여 그래프로 시각화한다','PCA'],['로봇이 시행착오를 거치며 누적 보상이 커지는 행동을 스스로 학습한다','Q-learning'],['XOR처럼 직선 하나로 나눌 수 없는 데이터를 분류해야 한다','다층 퍼셉트론'],['사진 속 물체를 인식하기 위해 이미지의 국소적인 특징을 뽑는다','CNN'],['문장의 단어 순서를 고려해 다음 단어를 예측한다','RNN'],['선형 분리가 가능한 AND 문제를 가장 단순한 신경망 모델로 푼다','단일 퍼셉트론']];
 function mAlgo(){const[s,a]=pick(ALGO);return mc('mix',`<p>다음 상황에 가장 알맞은 알고리즘은?</p><p class="scn">${s}</p>`,a,shuffle(ALGO.map(x=>x[1]).filter(x=>x!==a)),`${a}: ${s}`);}
 
-const MCG={basic:[],reg:[mReg1,mReg2,mReg3],knn:[mKnn1,mKnn2,mKnn3],logi:[mLogi1,mLogi2,mLogi3],svm:[mSvm1,mSvm2,mSvm3,mSvm4,mSvm4],tree:[mTree1,mTree2,mTree3],
+/* ===================== v2: 수행 수준 계산 · 합답형 · 자세한 해설 ===================== */
+const S=(...a)=>a.filter(Boolean).join('<br>');
+const st_=(n,t)=>`<b>${n}단계</b> ${t}`;
+/* 보기마다 [값, 이 값이 나오는 실수] 를 받아 해설 끝에 오답 분석을 붙인다 */
+function mc(t,q,c,ws,exp){c=String(c);const seen=new Set([c]),w=[];
+  for(const x of ws){if(x==null)continue;const[v,why]=Array.isArray(x)?x:[x,''];const s=String(v);if(s.includes('NaN')||s.includes('undefined'))continue;if(!seen.has(s)){seen.add(s);w.push([s,why]);}if(w.length===4)break;}
+  if(w.length<4)return null;const all=shuffle([[c,''],...w]),opts=all.map(a=>a[0]),ans=opts.indexOf(c);
+  const wr=all.map((a,i)=>a[1]?`${'①②③④⑤'[i]} ${a[1]}`:null).filter(Boolean);
+  return{t,q,opts,ans,exp:exp+(wr.length?`<div class="wr"><b>오답 분석</b><br>${wr.join('<br>')}</div>`:'')};}
+
+/* ---------- 선형회귀 ---------- */
+function mReg1(d){
+  for(let t=0;t<3000;t++){
+    const n=d<=1?4:d>=4?6:5,sc=d===3||d===5?10:1,xs=[...Array(n)].map((_,i)=>(i+1)*sc),w0=pick(sc>1?[2,3,4,5]:[2,3,4,5,6,8,10]),b0=pick([10,15,20,25,30,40]);
+    const ys=xs.map(x=>w0*x+b0+(d<=1?pick([0,0,1,-1]):R(-3,3)*(sc>1?2:1))),L=linreg(xs,ys);if(10%L.w.d||(d>=5?10%L.b.d:L.b.d!==1))continue;
+    const w=fv(L.w),b=fv(L.b),xb=fv(L.xbar),yb=fv(L.ybar),sxy=xs.reduce((s,x,i)=>s+x*ys[i],0),sxx=xs.reduce((s,x)=>s+x*x,0);
+    const q=`<p>다음 자료로 구한 선형회귀식 ŷ = wx + b는?</p>`+tbl(['x',...xs],[['y',...ys]]);
+    return mc('reg',q,eqS(w,b),[[eqS(w,yb+w*xb),'b = ȳ + w·x̄로 부호를 잘못 씀'],[eqS(w,yb),'b 자리에 ȳ를 그대로 씀'],[eqS(-w,yb+w*xb),'편차곱의 부호를 반대로 계산'],[eqS(sxy/sxx,0),'평균을 빼지 않고 Σxy ÷ Σx²로 계산'],[eqS(w,b+w),'b를 구할 때 x̄를 잘못 대입'],[eqS(w+1,yb-(w+1)*xb),'편차곱의 합을 잘못 더함']],
+      S(st_(1,'평균과 편차를 표로 정리한다.'))+regSol(xs,ys,L)+`<b>답</b> ${eqS(w,b)}`);
+  }return null;
+}
+function mReg2(d){
+  for(let t=0;t<300;t++){
+    const w=pick([5,10,15]),b=pick([30,35,40,45,50]),xs=[1,2,3,4],ys=xs.map(x=>w*x+b);if(ys[3]>100)continue;
+    const cs=[];for(let y5=Math.ceil((5*w+b)*.2);y5<=5*w+b-25;y5++){const L2=linreg([...xs,5],[...ys,y5]);if(L2.w.d===1&&L2.b.d===1)cs.push([y5,L2]);}
+    if(!cs.length)continue;
+    const[y5,L2]=pick(cs),wE=fv(fdiv(fsub(L2.sxy,fmul(F(2),L2.pr[4])),L2.sxx)),w2=fv(L2.w),b2=fv(L2.b);
+    const q=`<p>다음 자료에 새 관측값 (5, ${y5})까지 포함한 다섯 데이터로 선형회귀식을 다시 구했다. ${d>=4?'새 선형회귀식은?':'새 기울기 w는?'}</p>`+tbl(['x',...xs],[['y',...ys]]);
+    const exp=S(st_(1,`원래 네 점은 ŷ = ${w}x + ${b} 위에 있다.`),st_(2,'새 점을 넣은 다섯 데이터로 다시 계산한다.'))+regSol([...xs,5],[...ys,y5],L2)
+      +S(`<b>답</b> ${d>=4?eqS(w2,b2):'w = '+nv(w2)}`,`<b>주의</b> 마지막 항 (2) × (${dec(L2.dy[4])}) = ${dec(L2.pr[4])}는 음수이다. 부호를 놓치면 ${nv(wE)}가 나온다(학습지 필기에서 나온 실수).`);
+    if(d>=4)return mc('reg',q,eqS(w2,b2),[[eqS(wE,fv(L2.ybar)-wE*3),'마지막 편차곱의 부호(−)를 놓침'],[eqS(w,b),'새 관측값을 넣기 전의 식'],[eqS(w2,b),'b를 다시 계산하지 않음'],[eqS(w2,fv(L2.ybar)+w2*3),'b = ȳ + w·x̄로 계산'],[eqS(-w2,fv(L2.ybar)+w2*3),'w의 부호를 반대로 씀']],exp);
+    return mc('reg',q,'w = '+nv(w2),[['w = '+nv(wE),'마지막 편차곱의 부호(−)를 놓침'],['w = '+nv(w),'새 관측값을 넣기 전의 기울기'],['w = '+nv(-w2),'부호를 반대로 씀'],...near(w2,2).map(s=>['w = '+s,'편차곱 합계 계산 실수'])],exp);
+  }return null;
+}
+/* ---------- k-NN ---------- */
+function mKnn1(d){
+  const K=knnCore();if(!K)return null;const cl=pick([['사과','배'],['A급','B급']]),L=K.res.map(r=>r.l);
+  const cb=a=>`k = 1: ${cl[a[0]]}, k = 3: ${cl[a[1]]}, k = 5: ${cl[a[2]]}`;
+  const q=`<p>새로운 데이터 P(${K.P[0]}, ${K.P[1]})를 k-NN으로 분류한다(거리 ${DFORM}). k = 1, 3, 5일 때 P의 분류 결과는?</p>`+knnStem(K,cl,d);
+  const exp=S(st_(1,'P와 각 데이터 사이의 거리를 구한다.'))+tbl(['데이터','계산','거리','범주'],K.pts.map(p=>[p.n,`(${p.x} − ${K.P[0]})² + (${p.y} − ${K.P[1]})²`,`√${p.d2}`,cl[p.l]]),'sm')
+    +S(st_(2,`가까운 순서: ${K.ord.map(p=>`${p.n}(${cl[p.l]})`).join(' → ')}`),st_(3,'가까운 k개의 다수결로 정한다.'),...K.res.map(r=>`k = ${r.k}: ${cl[0]} ${r.c[0]}개, ${cl[1]} ${r.c[1]}개 → <b>${cl[r.l]}</b>`));
+  return mc('knn',q,cb(L),[[cb([L[0],1-L[1],L[2]]),'k = 3 다수결을 잘못 셈'],[cb([L[0],L[1],1-L[2]]),'k = 5 다수결을 잘못 셈'],[cb([1-L[0],L[1],L[2]]),'가장 가까운 데이터를 잘못 찾음'],[cb([L[0],1-L[1],1-L[2]]),'거리 순서를 잘못 정렬'],[cb([1-L[0],1-L[1],1-L[2]]),'범주를 반대로 읽음'],[cb([L[0],L[0],L[0]]),'k와 상관없이 가장 가까운 것만 봄']],exp);
+}
+/* ---------- 로지스틱: 5명 분류 ---------- */
+function mLogi1(d){
+  for(let t=0;t<200;t++){
+    const W=pick([8,10]),x0=R(3,5),xs=[-2,-1,0,1,2].map(k=>x0+k),zs=xs.map(x=>W*(x-x0)),nm=['A','B','C','D','E'];
+    const T=d<=2?0.5:d===3?pick([0.5,0.7]):pick([0.7,0.8]),p=zs.map(z=>+sig(z/10).toFixed(3)),pm_=zs.map(z=>+sig(-z/10).toFixed(3));
+    const who=f=>nm.filter((_,i)=>f(i)).join(', ')||'없음',eq=`z = ${W===10?'':zf(W)}x − ${zf(W*x0)}`;
+    const q=`<p>로지스틱 회귀 모델 ${eq}, P(y = 1 | x) = f(z)로 학생 A~E의 합격 여부를 예측한다. 임곗값이 ${T}이고 ${T} 이상을 합격으로 분류할 때, 합격으로 분류되는 학생을 모두 고른 것은?</p><div class="pair">`+tbl(['학생',...nm],[['공부 시간 x',...xs]])+sigTable(ZT)+'</div>';
+    const exp=S(st_(1,'각 학생의 z를 구하고, 표에서 f(z)를 찾는다.'))+tbl(['학생','x','z','f(z)',`분류(${T} 이상)`],nm.map((n,i)=>[n,xs[i],zf(zs[i]),p[i].toFixed(3),p[i]>=T?'합격':'불합격']),'sm')
+      +S(st_(2,`임곗값(${T})과 비교한다. f(z)가 정확히 ${T}이면 '이상'이므로 합격이다.`),`<b>답</b> ${who(i=>p[i]>=T)}`);
+    return mc('logi',q,who(i=>p[i]>=T),[[who(i=>p[i]>T),'확률이 임곗값과 같은 학생을 불합격으로 처리'],T!==0.5?[who(i=>p[i]>=0.5),`임곗값 ${T} 대신 0.5로 분류`]:null,[who(i=>pm_[i]>=T),'f(z) 대신 f(−z)를 사용'],[who(i=>p[i]<T),'합격/불합격을 반대로 분류'],[who(i=>zs[i]>0),'확률 대신 z > 0으로 판단'],[who(i=>i>=3),'z를 잘못 계산'],[who(i=>i>=1),'z를 잘못 계산']],exp);
+  }return null;
+}
+/* ---------- SVM: 분류 + 마진 안쪽 판단 ---------- */
+function mSvm2(d){
+  for(let t=0;t<200;t++){
+    const S0=svmData();if(!S0)continue;const{p,q,gap,mid,D}=S0,h=gap/2,k1=R(1,h-1),k2=R(h+1,gap-1),used=new Set(D.map(v=>v.x+','+v.y));
+    const mk=f=>{for(let i=0;i<30;i++){const x=R(1,7),y=x+mid-f;if(y>=0&&!used.has(x+','+y)){used.add(x+','+y);return{x,y,f};}}return null;};
+    const s1=pm(),pts=shuffle([mk(s1*k1),mk(-s1*k2),mk(0)]);if(pts.some(v=>!v))continue;pts.forEach((v,i)=>v.n='PQR'[i]);
+    const lab=(f,full)=>f===0?'경계 위':`${f>0?'○':'△'}·마진 ${Math.abs(f)<(full?gap:h)?'안':'밖'}`,cb=g=>pts.map(v=>`${v.n}: ${g(v)}`).join(', ');
+    const qq=`<p>두 범주 ○, △의 학습 데이터로 Hard-margin SVM을 학습했더니 결정 경계가 ${yxc(mid)}였다(○는 아래쪽). 새 데이터 ${pts.map(v=>`${v.n}(${v.x}, ${v.y})`).join(', ')}를 분류하고, 각 데이터가 마진 안쪽(결정 경계와의 거리 < 마진)에 있는지 판단한 것은?</p>`+tbl(['데이터','좌표','범주'],D.map(v=>[v.n,`(${v.x}, ${v.y})`,v.c?'△':'○']));
+    const exp=S(st_(1,`결정 경계 x − y + ${mid} = 0. 마진은 가장 가까운 학습 데이터까지의 거리이다. 가장 가까운 데이터의 |f| = ${h}이므로 ${h} ÷ √2 = ${kos(h,2)}`),st_(2,'새 데이터마다 f = x − y + '+mid+'의 부호로 범주를, |f| ÷ √2를 마진과 비교해 안/밖을 정한다.'),
+      ...pts.map(v=>`${v.n}: f = ${mn(v.f)} → ${v.f===0?'경계 위':`${v.f>0?'○':'△'}, 거리 ${kos(Math.abs(v.f),2)} ${Math.abs(v.f)<h?'<':'>'} 마진 ${kos(h,2)} → 마진 ${Math.abs(v.f)<h?'안':'밖'}`}`),`<b>답</b> ${cb(v=>lab(v.f))}`);
+    return mc('svm',qq,cb(v=>lab(v.f)),[[cb(v=>lab(v.f,true)),'마진 대신 전체 마진 폭(마진 × 2)과 비교'],[cb(v=>v.f===0?'○·마진 안':lab(v.f)),'결정 경계 위(f = 0)를 ○로 판정'],[cb(v=>v.f===0?'△·마진 안':lab(v.f)),'결정 경계 위(f = 0)를 △로 판정'],[cb(v=>lab(-v.f)),'f의 부호를 반대로 해석'],[cb(v=>v.f===0?'경계 위':`${v.f>0?'○':'△'}·마진 밖`),'마진 안쪽을 확인하지 않음']],exp);
+  }return null;
+}
+function mSvm4(d){
+  for(let t=0;t<20;t++){
+    SVL=null;const g=d>=3?genSvm3():genSvm2();if(!g||!SVL)continue;const{D,Ls,bi}=SVL;
+    const mm=L=>Math.min(...D.map(p=>Math.abs(lv(L,p)))),mn_=(L,c)=>Math.min(...D.filter(p=>p.c===c).map(p=>Math.abs(lv(L,p))));
+    const stem=`<p>두 범주 ○, △의 학습 데이터와 결정 경계 후보이다. 점 (x<sub>0</sub>, y<sub>0</sub>)와 직선 Ax + By + C = 0 사이의 거리는 ${LDFORM}이다.</p><div class="pair">`
+      +tbl(['데이터','좌표','범주'],D.map(p=>[p.n,`(${p.x}, ${p.y})`,p.c?'△':'○']))+tbl(['후보','수식'],Ls.map((L,i)=>[`L${i+1}`,yLine(L)]))+'</div>';
+    const B=Ls[bi],c=`L${bi+1} · 마진 ${kos(mm(B),B.m2)}`;
+    const exp=S(st_(1,'각 후보를 Ax + By + C = 0 꼴로 바꾸고, ○와 △ 각각에서 가장 가까운 데이터까지의 거리를 구한다.'))
+      +tbl(['후보','일반형','○ 최소 거리','△ 최소 거리','마진(작은 값)'],Ls.map((L,i)=>[`L${i+1}`,stdF(L),kos(mn_(L,0),L.m2),kos(mn_(L,1),L.m2),kos(mm(L),L.m2)]),'sm')
+      +S(st_(2,`마진이 가장 큰 L${bi+1}을 선택한다. 전체 마진 폭은 그 2배인 ${kos(2*mm(B),B.m2)}이다.`),`<b>답</b> ${c}`);
+    const it=mc('svm',stem+'<p>Hard-margin SVM이 선택하는 결정 경계와 그 마진은?</p>',c,[[`L${bi+1} · 마진 ${kos(2*mm(B),B.m2)}`,'마진 대신 전체 마진 폭을 씀'],[`L${bi+1} · 마진 ${mm(B)}`,'√(A² + B²)로 나누지 않음'],...Ls.map((L,i)=>i===bi?null:[`L${i+1} · 마진 ${kos(mm(L),L.m2)}`,'마진이 더 작은 후보를 고름']),...Ls.map((L,i)=>i===bi?null:[`L${i+1} · 마진 ${kos(Math.max(mn_(L,0),mn_(L,1)),L.m2)}`,'○·△ 최소 거리 중 큰 값을 마진으로 씀'])],exp);
+    if(it)return it;
+  }return null;
+}
+/* ---------- 의사결정트리: 세 질문 비교 ---------- */
+function mTree1(d){
+  const C=pick([{f:['주소록 등록?','광고 단어?','링크 많음?'],cls:['정상','스팸'],it:'메일',u:'개'},{f:['공부시간 ≥ 3?','과제 제출?','수업 참여?'],cls:['합격','불합격'],it:'학생',u:'명'}]);
+  for(let t=0;t<500;t++){
+    const key=R(0,2),rows=[];for(let i=0;i<8;i++){const f=[0,1,2].map(()=>Math.random()<.5);rows.push({f,l:f[key]?0:1});}
+    shuffle([0,1,2,3,4,5,6,7]).slice(0,R(1,2)).forEach(i=>rows[i].l^=1);
+    const tot=[0,0];rows.forEach(r=>tot[r.l]++);if(tot[0]<3||tot[1]<3)continue;
+    const res=[0,1,2].map(j=>{const L=[0,0],Rr=[0,0];rows.forEach(r=>(r.f[j]?L:Rr)[r.l]++);return{L,R:Rr,w:wgini([L,Rr],8),a:fmul(fadd(gini(L),gini(Rr)),F(1,2))};});
+    if(res.some(r=>!sum(r.L)||!sum(r.R)))continue;const bi=res.reduce((b,r,i)=>fcmp(r.w,res[b].w)<0?i:b,0);if(res.some((r,i)=>i!==bi&&!fcmp(r.w,res[bi].w)))continue;
+    const q=`<p>${C.it} 8${C.u}의 특징과 결과이다(O는 왼쪽, X는 오른쪽 노드). 의사결정트리가 첫 번째로 선택하는 질문과 그 분할 후 지니 불순도는?</p>`+tbl(['데이터',...C.f,'결과'],rows.map((r,i)=>[NM[i],...r.f.map(v=>v?'O':'X'),C.cls[r.l]]));
+    const exp=S(st_(1,`분할 전: ${cnt(tot,C.cls)} → Gini = ${gstr(tot)}`),st_(2,'질문마다 왼쪽·오른쪽 노드의 지니를 구하고 데이터 수로 가중평균한다.'))
+      +tbl(['질문','왼쪽(O)','Gini','오른쪽(X)','Gini','가중 지니'],res.map((r,j)=>[C.f[j],cnt(r.L,C.cls),fh(gini(r.L)),cnt(r.R,C.cls),fh(gini(r.R)),fh(r.w)]),'sm')
+      +S(st_(3,`가중 지니가 가장 작은 '${C.f[bi]}'를 선택한다.`),`<b>답</b> ${C.f[bi]} · ${fh(res[bi].w)}`);
+    return mc('tree',q,`${C.f[bi]} · ${fh(res[bi].w)}`,[...res.map((r,j)=>j===bi?null:[`${C.f[j]} · ${fh(r.w)}`,'가중 지니가 더 큰 질문을 고름']),[`${C.f[bi]} · ${fh(res[bi].a)}`,'가중평균 대신 단순 평균으로 계산'],[`${C.f[bi]} · ${fh(gini(tot))}`,'분할 전 지니를 분할 후 값으로 씀'],...res.map((r,j)=>j===bi?null:[`${C.f[j]} · ${fh(r.a)}`,'단순 평균으로 비교'])],exp);
+  }return null;
+}
+/* ---------- 강화학습·평가 ---------- */
+function mQ(d){
+  if(d>=4){const R0=pick([4,8,10,16,20]),a=F(1,2),g=pick([F(1,2),F(9,10),F(4,5)]),qa=fmul(a,F(R0)),qs=fmul(a,fmul(g,qa));
+    const q=`<p>S → A → G로 이동하는 에피소드를 반복한다. G에 도착하면 보상 +${R0}, 나머지 이동의 보상은 0이고 모든 Q값의 초깃값은 0이다. α = 0.5, γ = ${dec(g)}일 때 두 번째 에피소드가 끝난 뒤 Q(S, 오른쪽)은? (각 에피소드에서 S의 갱신이 A의 갱신보다 먼저 일어난다)</p>`;
+    return mc('rl',q,dec(qs),[['0','즉시 보상(0)만 보고 미래 가치를 반영하지 않음'],[dec(qa),'Q(A, 오른쪽) 값을 답으로 씀'],[dec(fmul(g,qa)),'α를 곱하지 않음'],[dec(fmul(a,qa)),'γ를 곱하지 않음'],[dec(fmul(g,F(R0))),'α를 두 번 모두 빠뜨림'],[dec(fadd(qs,qa)),'Q(A) 값을 더함'],[dec(fmul(F(1,4),F(R0))),'γ를 빠뜨리고 α만 두 번 곱함'],[dec(fmul(fmul(a,a),fmul(a,F(R0)))),'α를 한 번 더 곱함']],
+      S(st_(1,'1회차 S→A: Q(S) = 0 + 0.5[0 + γ·max Q(A) − 0] = 0 (Q(A)가 아직 0)'),st_(2,`1회차 A→G: Q(A) = 0 + 0.5[${R0} + 0 − 0] = ${dec(qa)}`),st_(3,`2회차 S→A: Q(S) = 0 + 0.5[0 + ${dec(g)} × ${dec(qa)} − 0] = ${dec(qs)}`),`<b>답</b> ${dec(qs)} (즉시 보상은 0이지만 미래 가치가 반영된다)`));}
+  for(let t=0;t<100;t++){
+    const q0=pick([0,1,2,3,4]),r=pick([0,1,2,5,10]),a=F(pick([1,2,5]),10),g=F(pick([5,8,9]),10),nx=shuffle([pick([2,4,5,6,10]),R(0,3),R(0,3)]),m=Math.max(...nx),mi=Math.min(...nx);
+    const tg=v=>fadd(F(r),fmul(g,F(v))),up=v=>fadd(F(q0),fmul(a,fsub(tg(v),F(q0)))),c=up(m);
+    const q=`<p>상태 s에서 행동 a를 하여 보상 ${r}을 받고 상태 s′로 이동했다. Q(s, a) = ${q0}, s′에서 가능한 행동들의 Q값은 ${nx.join(', ')}이고 α = ${dec(a)}, γ = ${dec(g)}이다. 갱신 후 Q(s, a)는?</p>`;
+    return mc('rl',q,dec(c),[[dec(up(mi)),'max 대신 가장 작은 Q값을 씀'],[dec(fadd(F(q0),fmul(a,fsub(fadd(F(r),F(m)),F(q0))))),'γ를 곱하지 않음'],[dec(tg(m)),'α와 기존 Q값을 빼먹고 목표값만 씀'],[dec(fadd(F(q0),fmul(a,tg(m)))),'괄호 안에서 Q(s, a)를 빼지 않음'],[dec(fsub(F(q0),fmul(a,fsub(tg(m),F(q0))))),'α 앞의 부호를 −로 씀'],[dec(fmul(a,tg(m))),'기존 Q값을 더하지 않음']],
+      S(st_(1,`max Q(s′, a′) = max(${nx.join(', ')}) = ${m}`),st_(2,`목표값 r + γ·max = ${r} + ${dec(g)} × ${m} = ${dec(tg(m))}`),st_(3,`오차 = 목표값 − Q(s, a) = ${dec(tg(m))} − ${q0} = ${dec(fsub(tg(m),F(q0)))}`),st_(4,`Q ← ${q0} + ${dec(a)} × ${pn(dec(fsub(tg(m),F(q0))))} = ${dec(c)}`),`<b>답</b> ${dec(c)}`));
+  }return null;
+}
+function mEval1(d){
+  let TP,FP,FN,TN;for(let t=0;t<500;t++){TP=pick([40,45,60,72,80,90]);FP=pick([5,10,15,18,20,24,30,40]);FN=pick([5,8,10,15,18,20,30,40]);TN=(TP+FP+FN<100?100:200)-TP-FP-FN;if((TP*1000)%(TP+FP)===0&&(TP*1000)%(TP+FN)===0&&TP+FP!==TP+FN)break;}
+  const pc=v=>trim((v*100).toFixed(1))+'%',P=TP/(TP+FP),Rc=TP/(TP+FN),A=(TP+TN)/(TP+FP+FN+TN);
+  const tb=tbl(['','예측 Positive','예측 Negative'],[['실제 Positive',`TP ${TP}`,`FN ${FN}`],['실제 Negative',`FP ${FP}`,`TN ${TN}`]]);
+  const ex=S(st_(1,`정밀도 = TP ÷ (TP + FP) = ${TP} ÷ ${TP+FP} = ${pc(P)} (Positive라고 예측한 것 중 진짜)`),st_(2,`재현율 = TP ÷ (TP + FN) = ${TP} ÷ ${TP+FN} = ${pc(Rc)} (실제 Positive 중 찾아낸 것)`),`참고: 정확도 = (TP + TN) ÷ 전체 = ${pc(A)}`);
+  if(d>=4){const s=pick([['암 검사에서 환자를 정상으로 놓치는 것이 가장 위험하다','재현율',Rc],['정상 메일을 스팸함으로 보내는 것이 가장 큰 문제이다','정밀도',P]]),o=s[1]==='재현율'?['정밀도',P]:['재현율',Rc];
+    return mc('rl',`<p>다음 혼동행렬에서 "${s[0]}"는 상황일 때 더 중요한 지표와 그 값은?</p>`+tb,`${s[1]} · ${pc(s[2])}`,[[`${o[0]} · ${pc(o[1])}`,'FP·FN 피해와 지표를 반대로 연결'],[`${s[1]} · ${pc(o[1])}`,'정밀도·재현율 공식을 바꿔 씀'],[`${o[0]} · ${pc(s[2])}`,'지표 이름과 공식을 모두 혼동'],[`정확도 · ${pc(A)}`,'상황과 무관한 정확도를 고름'],[`${s[1]} · ${pc(A)}`,'정확도 공식으로 계산']],
+      S(st_(0,`${s[1]==='재현율'?'놓치는 것(FN)의 피해가 크면 재현율':'잘못 경보(FP)의 피해가 크면 정밀도'}가 중요하다.`))+'<br>'+ex);}
+  const k=Math.random()<.5,lab=k?'정밀도는':'재현율은',c=k?P:Rc,o=k?Rc:P;
+  return mc('rl',`<p>다음 혼동행렬에서 ${lab}?</p>`+tb,pc(c),[[pc(o),k?'재현율 공식 TP ÷ (TP + FN)을 씀':'정밀도 공식 TP ÷ (TP + FP)를 씀'],[pc(A),'정확도를 계산함'],[pc(TP/(TP+TN)),'TP ÷ (TP + TN)으로 계산'],[pc(k?FP/(TP+FP):FN/(TP+FN)),'분자에 TP 대신 오류 개수를 씀'],[pc(TN/(TN+FN)),'Negative 쪽 비율을 계산']],ex);
+}
+/* ---------- 퍼셉트론 ---------- */
+function mPercUp(d){
+  for(let t=0;t<200;t++){
+    const eta=pick(d>=5?[0.1,0.2]:d>=4?[0.5,0.1]:d<=1?[1]:[1,0.5]),w=[R(-2,2),R(-2,2)],b=pick([-1,0,1,-0.5,0.5]);
+    const step=(w,b,x)=>w[0]*x[0]+w[1]*x[1]+b>0?1:0,up=(w,b,x,y,f=1)=>{const e=y-step(w,b,x);return[[w[0]+f*eta*e*x[0],w[1]+f*eta*e*x[1]],b+f*eta*e];};
+    const x=[R(d>=4?-1:0,2),R(d>=4?-1:1,2)],yh=step(w,b,x),y=1-yh,fm=(w,b)=>`w₁ = ${nv(w[0])}, w₂ = ${nv(w[1])}, b = ${nv(b)}`,zz=(w,b,x)=>nv(w[0]*x[0]+w[1]*x[1]+b);
+    const one=(w,b,x,y,tag)=>{const e=y-step(w,b,x),[w2,b2]=up(w,b,x,y);return S(`${tag} z = ${pn(nv(w[0]))}×${pn(mn(x[0]))} + ${pn(nv(w[1]))}×${pn(mn(x[1]))} + ${pn(nv(b))} = ${zz(w,b,x)} → ŷ = ${step(w,b,x)}, y − ŷ = ${mn(e)}`,
+      e?`&nbsp;&nbsp;w₁ ← ${nv(w[0])} + ${eta}×(${mn(e)})×${pn(mn(x[0]))} = ${nv(w2[0])}, w₂ ← ${nv(w[1])} + ${eta}×(${mn(e)})×${pn(mn(x[1]))} = ${nv(w2[1])}, b ← ${nv(b)} + ${eta}×(${mn(e)}) = ${nv(b2)}`:'&nbsp;&nbsp;예측이 맞으므로 갱신하지 않는다.');};
+    if(d>=4){const x2_=[R(-1,2),R(-1,2)],[w1,b1]=up(w,b,x,y),y2=pick([0,1]),[w2,b2]=up(w1,b1,x2_,y2);
+      if(w2[0]===w1[0]&&w2[1]===w1[1]&&b2===b1)continue;const[wa,ba]=up(w,b,x2_,y2),e2=y2-step(w1,b1,x2_);
+      const q=`<p>퍼셉트론(z > 0이면 1)의 처음 값이 ${fm(w,b)}, 학습률 η = ${eta}이다. 학습 데이터 ① x = (${x.map(mn).join(', ')}), y = ${y} → ② x = (${x2_.map(mn).join(', ')}), y = ${y2}를 차례로 학습한 뒤의 값은?</p>`;
+      return mc('perc',q,fm(w2,b2),[[fm(w1,b1),'두 번째 데이터를 학습하지 않음'],[fm(wa,ba),'첫 번째 갱신 결과를 이어 쓰지 않고 처음 값에서 다시 계산'],[fm(...up(w,b,x,y,-1)),'(ŷ − y)로 부호를 반대로 갱신'],[fm([w1[0]+eta*e2,w1[1]+eta*e2],b1+eta*e2),'두 번째 갱신에서 xᵢ를 곱하지 않음'],[fm(w2,b),'b를 갱신하지 않음']],
+        S(one(w,b,x,y,'① '),one(w1,b1,x2_,y2,'② '),`<b>답</b> ${fm(w2,b2)}`));}
+    const[wn,bn]=up(w,b,x,y),e=y-yh;
+    const q=`<p>퍼셉트론 z = w₁x₁ + w₂x₂ + b(z > 0이면 1)의 현재 값은 ${fm(w,b)}, η = ${eta}이다. 학습 데이터 x = (${x.join(', ')}), y = ${y}로 한 번 갱신한 뒤의 값은?</p>`;
+    return mc('perc',q,fm(wn,bn),[[fm(...up(w,b,x,y,-1)),'(ŷ − y)로 부호를 반대로 갱신'],[fm([w[0]+eta*e,w[1]+eta*e],bn),'xᵢ를 곱하지 않음'],[fm(wn,b),'b를 갱신하지 않음'],[fm(w,b),'예측이 맞았다고 착각해 갱신하지 않음'],[fm([w[0]+e*x[0],w[1]+e*x[1]],b+e),'학습률 η를 곱하지 않음']],
+      S(one(w,b,x,y,''),x.includes(0)?'입력이 0인 가중치는 갱신량이 0이다.':'',`<b>답</b> ${fm(wn,bn)}`));
+  }return null;
+}
+/* ---------- 인공신경망 ---------- */
+function mRelu(){
+  for(let t=0;t<200;t++){
+    const N=netP(),x=[R(0,3),R(0,3)],z1=N.a1*x[0]+N.a2*x[1]+N.b1,z2=N.c1*x[0]+N.c2*x[1]+N.b2;if(!((z1>0)^(z2>0))||z1===0||z2===0)continue;
+    const re=v=>Math.max(0,v),y=N.v1*re(z1)+N.v2*re(z2)+N.b3,f=v=>pn(nv(v));
+    return mc('nn',netStem(N,true)+`<p>x = (${x.join(', ')})일 때 출력 y는?</p>`,nv(y),[[nv(N.v1*z1+N.v2*z2+N.b3),'ReLU를 적용하지 않음(음수 z를 그대로 사용)'],[nv(N.v1*(z1>0?1:0)+N.v2*(z2>0?1:0)+N.b3),'ReLU를 계단함수처럼 0/1로 처리'],[nv(N.v1*re(z1)+N.v2*re(z2)),'출력층 편향을 더하지 않음'],[nv(N.v1*Math.abs(z1)+N.v2*Math.abs(z2)+N.b3),'음수를 0 대신 절댓값으로 바꿈'],...near(y,1).map(v=>[v,'곱셈·덧셈 계산 실수'])],
+      S(st_(1,`z₁ = ${f(N.a1)}×${x[0]} + ${f(N.a2)}×${x[1]} + ${f(N.b1)} = ${nv(z1)} → h₁ = ReLU(${nv(z1)}) = ${nv(re(z1))}`),st_(2,`z₂ = ${f(N.c1)}×${x[0]} + ${f(N.c2)}×${x[1]} + ${f(N.b2)} = ${nv(z2)} → h₂ = ReLU(${nv(z2)}) = ${nv(re(z2))}`),st_(3,`y = ${f(N.v1)}×${nv(re(z1))} + ${f(N.v2)}×${nv(re(z2))} + ${f(N.b3)} = ${nv(y)}`),`<b>답</b> ${nv(y)}`));
+  }return null;
+}
+function mChain(){
+  for(let t=0;t<50;t++){const c=mChainCore();
+    const it=mc('nn',chainStem(c)+'<p>연쇄법칙으로 구한 ∂L/∂w₁은?</p>',nv(c.gr),[[nv(c.g*c.v*c.k3*c.x),'∂h⁽²⁾/∂h⁽¹⁾ 하나를 빠뜨림'],[nv(c.g*c.v*c.k3*c.k2),'마지막 ∂h⁽¹⁾/∂w₁ = x₁을 곱하지 않음'],[nv(c.g*(c.v+c.k3+c.k2)*c.x),'곱하지 않고 더함'],[nv(c.g*c.v*c.x),'중간층 미분을 모두 빠뜨림'],[nv(-c.gr),'부호를 반대로 씀'],[nv(c.gr*2),'계산 실수']],
+      S(st_(1,'출력에서 거꾸로 각 단계의 미분을 구한다.'),`∂L/∂ŷ = ${nv(c.g)}, ∂ŷ/∂h⁽³⁾ = ${nv(c.v)}, ∂h⁽³⁾/∂h⁽²⁾ = ${nv(c.k3)}, ∂h⁽²⁾/∂h⁽¹⁾ = ${nv(c.k2)}, ∂h⁽¹⁾/∂w₁ = x₁ = ${c.x}`,st_(2,`모두 곱한다: ${pn(nv(c.g))} × ${nv(c.v)} × ${pn(nv(c.k3))} × ${nv(c.k2)} × ${c.x} = ${nv(c.gr)}`),`<b>답</b> ${nv(c.gr)}`));
+    if(it)return it;}return null;
+}
+/* ---------- CNN·RNN ---------- */
+function mRnn(d){
+  for(let t=0;t<200;t++){
+    const a=pick([1,2]),c=pick(d>=5?[0.5,-0.5,1.5]:d>=4?[0.5,-0.5,1]:[0.5,1]),xs=[...Array(3)].map(()=>R(d>=4?-2:0,3)),re=v=>Math.max(0,v);
+    const run=(xs,f=re,cc=c)=>{let h=0;return xs.map(x=>(h=f(a*x+cc*h)));},H=run(xs);if(d>=4&&run(xs,v=>v).join()===H.join())continue;
+    const s=h=>`(${h.map(nv).join(', ')})`,wx=a===1?'':a+'×',hp=[0,...H];
+    const it=mc('deep',`<p>RNN의 은닉 상태가 hₜ = ReLU(${linS([[a,'xₜ'],[c,'hₜ₋₁']],0)}), h₀ = 0으로 계산된다. 입력 (x₁, x₂, x₃) = (${xs.map(mn).join(', ')})일 때 (h₁, h₂, h₃)는?</p>`,s(H),
+      [[s(run(xs.slice().reverse())),'입력 순서를 거꾸로 넣음'],[s(xs.map(x=>re(a*x))),'이전 은닉 상태 hₜ₋₁을 더하지 않음'],[s(run(xs,v=>v)),'ReLU를 적용하지 않음'],[s(run(xs,re,1)),'hₜ₋₁의 계수를 1로 씀'],[s(H.map(v=>v*2)),'계산 실수'],[s(H.map(v=>v+1)),'계산 실수']],
+      S(...xs.map((x,i)=>st_(i+1,`h${'₁₂₃'[i]} = ReLU(${wx}${pn(mn(x))} + ${pn(nv(c))}×${nv(hp[i])}) = ReLU(${nv(a*x+c*hp[i])}) = ${nv(H[i])}`)),`<b>답</b> ${s(H)} (이전 은닉 상태를 쓰므로 순서가 바뀌면 결과도 바뀐다)`));
+    if(it)return it;
+  }return null;
+}
+function mConv(d){
+  for(let t=0;t<200;t++){
+    const I=[...Array(4)].map(()=>[...Array(4)].map(()=>R(0,d>=5?3:d>=3?2:1))),K=[[R(-1,1),R(-1,1)],[R(-1,1),R(-1,1)]];if(K.flat().every(v=>!v))continue;
+    const Kf=[[K[1][1],K[1][0]],[K[0][1],K[0][0]]],ones=[[1,1],[1,1]];
+    const stem=`<p>입력과 커널(2×2)이 다음과 같다. 합성곱은 같은 위치의 값끼리 곱해서 더한다.</p><div class="pair"><div><span class="mut">입력</span>${grid(I)}</div><div><span class="mut">커널</span>${grid(K)}</div></div>`;
+    const cell=(r,c,s)=>`(${[0,1].map(i=>[0,1].map(j=>`${I[r*s+i][c*s+j]}×${pn(mn(K[i][j]))}`).join(' + ')).join(' + ')})`;
+    if(d>=4){const M=convMap(I,K,2),M1=convMap(I,K,1);
+      const it=mc('deep',stem+'<p>보폭(stride) 2로 합성곱한 특성 맵은?</p>',mat(M),[[mat([[M1[0][0],M1[0][1]],[M1[1][0],M1[1][1]]]),'보폭 1로 움직임'],[mat(convMap(I,Kf,2)),'커널을 뒤집어서 곱함'],[mat(convMap(I,ones,2)),'커널 값을 곱하지 않고 입력만 더함'],[mat([[M[0][1],M[0][0]],[M[1][1],M[1][0]]]),'위치를 좌우로 바꿔 씀'],[mat(M.map(r=>r.map(v=>Math.max(0,v)))),'합성곱 뒤에 ReLU까지 적용']],
+        S(st_(1,'출력 크기 = (4 − 2) ÷ 2 + 1 = 2. 커널 시작 위치는 (1,1), (1,3), (3,1), (3,3)이다.'),...[[0,0],[0,1],[1,0],[1,1]].map(([r,c])=>`${r+1}행 ${c+1}열: ${cell(r,c,2)} = ${M[r][c]}`),`<b>답</b> ${mat(M)}`));
+      if(it)return it;continue;}
+    const M=convMap(I,K,1),r=R(0,2),c=R(0,2),oth=shuffle(M.flat().filter((_,i)=>i!==r*3+c));
+    const it=mc('deep',stem+`<p>보폭 1로 합성곱한 특성 맵(3×3)의 ${r+1}행 ${c+1}열 값은?</p>`,mn(M[r][c]),[[mn(convMap(I,ones,1)[r][c]),'커널 값을 곱하지 않고 입력만 더함'],[mn(convMap(I,Kf,1)[r][c]),'커널을 뒤집어서 곱함'],...oth.map(v=>[mn(v),'다른 위치의 값을 계산']),...near(M[r][c],1,mn).map(v=>[v,'곱셈·덧셈 계산 실수'])],
+      S(st_(1,'출력 크기 = (4 − 2) ÷ 1 + 1 = 3'),st_(2,`${r+1}행 ${c+1}열은 입력의 ${r+1}~${r+2}행, ${c+1}~${c+2}열과 커널을 겹친다.`),st_(3,`${cell(r,c,1)} = ${M[r][c]}`),`<b>답</b> ${mn(M[r][c])}`));
+    if(it)return it;
+  }return null;
+}
+function mParams(){
+  const L=[pick([16,32,64,100]),pick([8,16,32,64]),pick([4,8,16]),pick([2,3,10])],W=L[0]*L[1]+L[1]*L[2]+L[2]*L[3],B=L[1]+L[2]+L[3],f=(w,b)=>`가중치 ${w}개 · 편향 ${b}개`;
+  return mc('deep',`<p>완전연결 신경망의 층별 뉴런 수가 ${L.join(' → ')}일 때 가중치 수와 편향 수는?</p>`,f(W,B),[[f(W,B+L[0]),'입력층에도 편향을 셈'],[f(W+B,B),'가중치에 편향까지 더함'],[f(W-L[2]*L[3],B-L[3]),'출력층으로 가는 연결을 빠뜨림'],[f(L[0]*L[1]*L[2]*L[3],B),'층별 곱을 더하지 않고 모두 곱함'],[f(W,L.reduce((s,v)=>s+v,0)),'편향을 모든 층 뉴런 수로 셈']],
+    S(st_(1,`가중치 = 이웃한 두 층 뉴런 수의 곱의 합 = ${L[0]}×${L[1]} + ${L[1]}×${L[2]} + ${L[2]}×${L[3]} = ${L[0]*L[1]} + ${L[1]*L[2]} + ${L[2]*L[3]} = ${W}`),st_(2,`편향 = 입력층을 뺀 뉴런 수의 합 = ${L[1]} + ${L[2]} + ${L[3]} = ${B}`),`<b>답</b> ${f(W,B)}`));
+}
+/* ===================== 합답형(ㄱ·ㄴ·ㄷ) ===================== */
+const GK=['ㄱ','ㄴ','ㄷ'],SUBS=[[0],[1],[2],[0,1],[0,2],[1,2],[0,1,2]],subS=a=>a.map(i=>GK[i]).join(', ');
+function hap(t,stem,items){
+  /* items: [{s:보기 문장, ok:참/거짓, why:해설}] — 최소 하나는 참 */
+  const tr=items.map((x,i)=>x.ok?i:-1).filter(i=>i>=0);if(!tr.length)return null;
+  const c=subS(tr),oth=shuffle(SUBS.filter(s=>subS(s)!==c)).slice(0,4),opts=[tr,...oth].sort((a,b)=>SUBS.findIndex(s=>subS(s)===subS(a))-SUBS.findIndex(s=>subS(s)===subS(b))).map(subS);
+  const q=stem+'<p>이에 대한 설명으로 옳은 것만을 있는 대로 고른 것은?</p><div class="gk">'+items.map((x,i)=>`<p>${GK[i]}. ${x.s}</p>`).join('')+'</div>';
+  return{t,q,opts,ans:opts.indexOf(c),exp:items.map((x,i)=>`<b>${GK[i]}. ${x.ok?'옳다':'옳지 않다'}</b> ${x.why}`).join('<br>')+`<br><b>답</b> ${c}`};
+}
+const flip=()=>Math.random()<.5;
+function hReg(d){
+  for(let t=0;t<300;t++){
+    const w=pick([5,10,15]),b=pick([30,35,40,45]),xs=[1,2,3,4],ys=xs.map(x=>w*x+b);if(ys[3]>100)continue;
+    const cs=[];for(let y5=Math.ceil((5*w+b)*.2);y5<=5*w+b-25;y5++){const L2=linreg([...xs,5],[...ys,y5]);if(L2.w.d===1&&L2.b.d===1)cs.push([y5,L2]);}if(!cs.length)continue;
+    const[y5,L2]=pick(cs),w2=fv(L2.w),wE=fv(fdiv(fsub(L2.sxy,fmul(F(2),L2.pr[4])),L2.sxx)),o=[flip(),flip(),flip()];
+    const stem=`<p>다음 자료로 선형회귀식을 구한 뒤, 새 관측값 (5, ${y5})를 추가하여 다섯 데이터로 다시 구했다.</p>`+tbl(['x',...xs],[['y',...ys]]);
+    return hap('reg',stem,[
+      {s:`처음 네 데이터의 선형회귀식은 ${o[0]?eqS(w,b):eqS(w,b+w)}이다.`,ok:o[0],why:`x̄ = 2.5, ȳ = ${nv(fv(linreg(xs,ys).ybar))}, w = ${w}, b = ȳ − w·x̄ = ${b} → ${eqS(w,b)}`},
+      {s:`새 관측값을 추가한 뒤의 기울기는 ${o[1]?nv(w2):nv(wE)}이다.`,ok:o[1],why:`다섯 데이터: x̄ = 3, ȳ = ${dec(L2.ybar)}, Σ(x − x̄)(y − ȳ) = ${dec(L2.sxy)}, Σ(x − x̄)² = 10 → w = ${nv(w2)} (마지막 편차곱 ${dec(L2.pr[4])}의 부호를 놓치면 ${nv(wE)})`},
+      {s:`새 관측값 하나 때문에 기울기가 ${o[2]?'작아졌다':'커졌다'}.`,ok:o[2],why:`${w} → ${nv(w2)}로 작아졌다. 경향에서 크게 벗어난 값 하나가 회귀선을 끌어당긴다.`}]);
+  }return null;
+}
+function hKnn(d){
+  const K=knnCore();if(!K)return null;const cl=['사과','배'],o=[flip(),flip(),flip()],L=K.res.map(r=>r.l);
+  const stem=`<p>새로운 데이터 P(${K.P[0]}, ${K.P[1]})를 k-NN으로 분류한다(거리 ${DFORM}).</p>`+knnStem(K,cl,d);
+  return hap('knn',stem,[
+    {s:`P와 가장 가까운 데이터는 ${o[0]?K.ord[0].n:K.ord[1].n}이다.`,ok:o[0],why:`거리: ${K.ord.map(p=>`${p.n} √${p.d2}`).join(' < ')}`},
+    {s:`k = 3이면 P는 ${cl[o[1]?L[1]:1-L[1]]}로 분류된다.`,ok:o[1],why:`가까운 3개 ${K.ord.slice(0,3).map(p=>`${p.n}(${cl[p.l]})`).join(', ')} → ${cl[L[1]]}`},
+    {s:`k = 5이면 P는 ${cl[o[2]?L[2]:1-L[2]]}로 분류된다.`,ok:o[2],why:`가까운 5개 ${K.ord.slice(0,5).map(p=>`${p.n}(${cl[p.l]})`).join(', ')} → ${cl[L[2]]}`}]);
+}
+function hLogi(d){
+  const W=pick([8,10]),x0=R(3,5),xs=[-2,-1,0,1,2].map(k=>x0+k),zs=xs.map(x=>W*(x-x0)),p=zs.map(z=>+sig(z/10).toFixed(3)),T=pick([0.7,0.8]),nm=['A','B','C','D','E'];
+  const n5=p.filter(v=>v>=.5).length,nT=p.filter(v=>v>=T).length,j=R(0,4),o=[flip(),flip(),flip()],eq=`z = ${W===10?'':zf(W)}x − ${zf(W*x0)}`;
+  const stem=`<p>로지스틱 회귀 모델 ${eq}, P(y = 1 | x) = f(z)로 학생 A~E(공부 시간 ${xs.join(', ')}시간)의 합격 여부를 예측한다.</p>`+sigTable(ZT);
+  return hap('logi',stem,[
+    {s:`학생 ${nm[j]}의 합격 확률은 ${(o[0]?p[j]:+sig(-zs[j]/10).toFixed(3)).toFixed(3)}이다.`,ok:o[0]||zs[j]===0,why:`z = ${W===10?'':zf(W)+' × '}${xs[j]} − ${zf(W*x0)} = ${zf(zs[j])} → f(${zf(zs[j])}) = ${p[j].toFixed(3)}`},
+    {s:`임곗값 0.5(0.5 이상 합격)일 때 합격자는 ${o[1]?n5:n5-1}명이다.`,ok:o[1],why:`f(z): ${nm.map((n,i)=>`${n} ${p[i].toFixed(3)}`).join(', ')} → 0.5 이상 ${n5}명 (z = 0인 C도 합격)`},
+    {s:`임곗값을 ${T}로 올리면 합격자는 ${o[2]?nT:n5}명이 된다.`,ok:o[2]||nT===n5,why:`${T} 이상인 학생 ${nT}명. 확률 자체는 그대로이고 분류 기준만 바뀐다.`}]);
+}
+function hSvm(d){
+  const S0=svmData();if(!S0)return null;const{p,q,gap,mid,D}=S0,sv=D.filter(v=>v.k===p||v.k===q),o=[flip(),flip(),flip()];
+  const stem=`<p>결정 경계 후보 L1: ${yxc(mid-1)}, L2: ${yxc(mid)}, L3: ${yxc(mid+1)}와 학습 데이터가 있다. 점과 직선 사이의 거리는 ${LDFORM}이다.</p>`+tbl(['데이터','좌표','범주'],D.map(v=>[v.n,`(${v.x}, ${v.y})`,v.c?'△':'○']));
+  const svS=o[1]?sv.map(v=>v.n).join(', '):sv.slice(1).map(v=>v.n).join(', ')||D.find(v=>!sv.includes(v)).n;
+  return hap('svm',stem,[
+    {s:`Hard-margin SVM은 ${o[0]?'L2':pick(['L1','L3'])}를 선택한다.`,ok:o[0],why:`마진: L1 ${kos(Math.min(mid-1-p,q-mid+1),2)}, L2 ${kos(gap/2,2)}, L3 ${kos(Math.min(mid+1-p,q-mid-1),2)} → L2`},
+    {s:`선택된 경계의 서포트 벡터는 ${svS}뿐이다.`,ok:o[1],why:`L2에서 거리 ${kos(gap/2,2)}인 데이터: ${sv.map(v=>v.n).join(', ')}`},
+    {s:`선택된 경계의 전체 마진 폭은 ${o[2]?kos(gap,2):kos(gap/2,2)}이다.`,ok:o[2],why:`마진 ${kos(gap/2,2)}의 2배 = ${kos(gap,2)}`}]);
+}
+function hTree(d){
+  for(let t=0;t<300;t++){
+    const[nA,nB]=pick([[4,4],[5,5],[6,4]]),N=nA+nB,sp=()=>{const a=R(0,nA),b=R(0,nB);return[[a,b],[nA-a,nB-b]];},s1=sp(),s2=sp();
+    if([...s1,...s2].some(c=>!sum(c)))continue;const w1=wgini(s1,N),w2=wgini(s2,N),a1=fmul(fadd(gini(s1[0]),gini(s1[1])),F(1,2));if(!fcmp(w1,w2)||!fcmp(w1,a1))continue;
+    const o=[flip(),flip(),flip()],ds=s=>`왼쪽 A ${s[0][0]}·B ${s[0][1]} / 오른쪽 A ${s[1][0]}·B ${s[1][1]}`,b=fcmp(w1,w2)<0?1:2;
+    const stem=`<p>A ${nA}개, B ${nB}개가 있는 노드를 두 질문으로 분할했다.<br>Q1: ${ds(s1)}<br>Q2: ${ds(s2)}</p>`;
+    return hap('tree',stem,[
+      {s:`분할 전 노드의 지니 불순도는 ${o[0]?fh(gini([nA,nB])):fh(F(1,2))}이다.`,ok:o[0]||!fcmp(gini([nA,nB]),F(1,2)),why:gstr([nA,nB])},
+      {s:`Q1로 분할한 뒤의 지니 불순도는 ${o[1]?fh(w1):fh(a1)}이다.`,ok:o[1],why:`가중평균 ${wstr(s1,N)} (단순 평균 ${fh(a1)}이 아님)`},
+      {s:`의사결정트리는 ${o[2]?'Q'+b:'Q'+(3-b)}를 선택한다.`,ok:o[2],why:`가중 지니 Q1 ${fh(w1)}, Q2 ${fh(w2)} → 작은 Q${b}`}]);
+  }return null;
+}
+function hQ(d){
+  const q0=pick([0,1,2,4]),r=pick([0,1,2,5]),a=F(pick([1,5]),10),g=F(pick([5,9]),10),m=pick([4,6,10]),tg=fadd(F(r),fmul(g,F(m))),c=fadd(F(q0),fmul(a,fsub(tg,F(q0)))),o=[flip(),flip(),flip()];
+  const stem=`<p>Q(s, a) = ${q0}이고, 행동 a로 보상 ${r}을 받아 s′로 이동했다. s′에서 Q값의 최댓값은 ${m}, α = ${dec(a)}, γ = ${dec(g)}이다.</p>`;
+  return hap('rl',stem,[
+    {s:`갱신 후 Q(s, a)는 ${o[0]?dec(c):dec(fadd(F(q0),fmul(a,fsub(fadd(F(r),F(m)),F(q0)))))}이다.`,ok:o[0],why:`${q0} + ${dec(a)}[${r} + ${dec(g)} × ${m} − ${q0}] = ${dec(c)}`},
+    {s:`α가 1이면 갱신 후 Q(s, a)는 ${o[1]?dec(tg):dec(fadd(tg,F(q0)))}이 된다.`,ok:o[1],why:`α = 1이면 Q ← r + γ·max = ${dec(tg)}`},
+    {s:`γ가 클수록 미래 보상을 ${o[2]?'더':'덜'} 반영한다.`,ok:o[2],why:'γ(할인율)가 클수록 미래 보상을 더 크게 반영한다.'}]);
+}
+function hPerc(d){
+  for(let t=0;t<100;t++){
+    const eta=pick([1,0.5]),w=[R(-2,2),R(-2,2)],b=pick([-1,0,1,0.5,-0.5]),x=[R(0,2),R(0,2)],z=w[0]*x[0]+w[1]*x[1]+b,yh=z>0?1:0,y=1-yh,e=y-yh,o=[flip(),flip(),flip()];
+    const nw=[w[0]+eta*e*x[0],w[1]+eta*e*x[1]],nb=b+eta*e;
+    const stem=`<p>퍼셉트론(z > 0이면 1)의 현재 값은 w₁ = ${w[0]}, w₂ = ${w[1]}, b = ${nv(b)}, η = ${eta}이다. 학습 데이터 x = (${x.join(', ')}), y = ${y}로 한 번 학습한다.</p>`;
+    return hap('perc',stem,[
+      {s:`현재 퍼셉트론의 출력 ŷ는 ${o[0]?yh:y}이다.`,ok:o[0],why:`z = ${nv(z)} → ŷ = ${yh}`},
+      {s:`갱신 후 w₁은 ${o[1]?nv(nw[0]):nv(w[0]-eta*e*x[0])}이다.`,ok:o[1]||x[0]===0,why:`w₁ ← ${w[0]} + ${eta}×(${mn(e)})×${x[0]} = ${nv(nw[0])}`},
+      {s:`갱신 후 b는 ${o[2]?nv(nb):nv(b)}이다.`,ok:o[2],why:`b ← ${nv(b)} + ${eta}×(${mn(e)}) = ${nv(nb)}`}]);
+  }return null;
+}
+function hNn(){
+  for(let t=0;t<200;t++){
+    const N=netP(),x=[R(0,3),R(0,3)],z1=N.a1*x[0]+N.a2*x[1]+N.b1,z2=N.c1*x[0]+N.c2*x[1]+N.b2;if(!((z1>0)^(z2>0))||!z1||!z2)continue;
+    const re=v=>Math.max(0,v),y=N.v1*re(z1)+N.v2*re(z2)+N.b3,o=[flip(),flip(),flip()];
+    return hap('nn',netStem(N,true)+`<p>입력 x = (${x.join(', ')})이다.</p>`,[
+      {s:`h₁ = ${o[0]?nv(re(z1)):nv(z1)}이다.`,ok:o[0]||z1>0,why:`z₁ = ${nv(z1)} → ReLU → ${nv(re(z1))}`},
+      {s:`h₂ = ${o[1]?nv(re(z2)):nv(z2)}이다.`,ok:o[1]||z2>0,why:`z₂ = ${nv(z2)} → ReLU → ${nv(re(z2))}`},
+      {s:`출력 y = ${o[2]?nv(y):nv(N.v1*z1+N.v2*z2+N.b3)}이다.`,ok:o[2],why:`y = ${pn(nv(N.v1))}×${nv(re(z1))} + ${pn(nv(N.v2))}×${nv(re(z2))} + ${pn(nv(N.b3))} = ${nv(y)}`}]);
+  }return null;
+}
+function hEval(){
+  let TP,FP,FN,TN;for(let t=0;t<500;t++){TP=pick([40,45,60,80,90]);FP=pick([5,10,15,20,40]);FN=pick([5,10,15,20,40]);TN=(TP+FP+FN<100?100:200)-TP-FP-FN;if((TP*1000)%(TP+FP)===0&&(TP*1000)%(TP+FN)===0&&FP!==FN)break;}
+  const pc=v=>trim((v*100).toFixed(1))+'%',P=TP/(TP+FP),Rc=TP/(TP+FN),o=[flip(),flip(),flip()];
+  return hap('rl',tbl(['','예측 Positive','예측 Negative'],[['실제 Positive',`TP ${TP}`,`FN ${FN}`],['실제 Negative',`FP ${FP}`,`TN ${TN}`]]),[
+    {s:`정밀도는 ${o[0]?pc(P):pc(Rc)}이다.`,ok:o[0],why:`TP ÷ (TP + FP) = ${TP} ÷ ${TP+FP} = ${pc(P)}`},
+    {s:`재현율은 ${o[1]?pc(Rc):pc(P)}이다.`,ok:o[1],why:`TP ÷ (TP + FN) = ${TP} ÷ ${TP+FN} = ${pc(Rc)}`},
+    {s:`임곗값을 높이면 일반적으로 재현율은 ${o[2]?'낮아진다':'높아진다'}.`,ok:o[2],why:'Positive 예측이 줄어 재현율은 보통 낮아지고 정밀도는 높아진다.'}]);
+}
+function hDeep(d){
+  const I=[...Array(4)].map(()=>[...Array(4)].map(()=>R(0,2))),K=[[R(-1,1),R(0,1)],[R(0,1),R(-1,1)]],M=convMap(I,K,1),r=R(0,2),c=R(0,2),o=[flip(),flip(),flip()];
+  return hap('deep',`<p>입력(4×4)과 커널(2×2)이다.</p><div class="pair"><div><span class="mut">입력</span>${grid(I)}</div><div><span class="mut">커널</span>${grid(K)}</div></div>`,[
+    {s:`보폭 1로 합성곱하면 특성 맵의 크기는 ${o[0]?'3×3':'2×2'}이다.`,ok:o[0],why:'(4 − 2) ÷ 1 + 1 = 3 → 3×3'},
+    {s:`보폭 1 특성 맵의 ${r+1}행 ${c+1}열 값은 ${o[1]?mn(M[r][c]):mn(M[r][c]+1)}이다.`,ok:o[1],why:`겹치는 2×2 부분과 커널의 같은 위치끼리 곱해 더하면 ${M[r][c]}`},
+    {s:`보폭을 2로 바꾸면 특성 맵의 크기가 ${o[2]?'작아진다':'커진다'}.`,ok:o[2],why:'(4 − 2) ÷ 2 + 1 = 2 → 2×2로 작아진다.'}]);
+}
+const HAP={reg:[hReg],knn:[hKnn],logi:[hLogi],svm:[hSvm],tree:[hTree],rl:[hQ,hEval],perc:[hPerc],nn:[hNn],deep:[hDeep]};
+
+const MCG={basic:[],reg:[mReg1,mReg2,mReg1,mReg2,mReg3],knn:[mKnn1,mKnn1,mKnn2,mKnn3],logi:[mLogi1,mLogi1,mLogi2,mLogi3],svm:[mSvm1,mSvm2,mSvm4,mSvm4,mSvm3],tree:[mTree1,mTree1,mTree2,mTree3],
   unsup:[mKm],rl:[mQ,mEval1,mEval2],perc:[mGate,mPercUp],nn:[mCollapse,mRelu,mGD,mChain],deep:[mParams,mConv,mPool,mRnn,mCode]};
 const ROT={};function nextGen(t){const r=ROT[t]&&ROT[t].length?ROT[t]:(ROT[t]=shuffle(MCG[t]));return r.shift();}
-function mcOne(t,d,concept){if(t==='algo')return mAlgo();for(let i=0;i<20;i++){const g=(concept||!MCG[t].length)?mStmt:(i?pick(MCG[t]):nextGen(t));const it=g===mStmt?mStmt(t):g(d);if(it)return it;}return null;}
+function mcOne(t,d,concept){if(t==='algo')return mAlgo();if(!concept&&d>=3&&HAP[t]&&Math.random()<.3){for(let i=0;i<10;i++){const it=pick(HAP[t])(d);if(it)return it;}}for(let i=0;i<20;i++){const g=(concept||!MCG[t].length)?mStmt:(i?pick(MCG[t]):nextGen(t));const it=g===mStmt?mStmt(t):g(d);if(it)return it;}return null;}
 function mcSet(t,d,n){
   const items=[],tps=Object.keys(MCG);
   for(let i=0;i<n*3&&items.length<n;i++){const it=t==='all'?(Math.random()<.06?mAlgo():mcOne(pick(tps),d,Math.random()<.12)):mcOne(t,d,Math.random()<.12);if(it&&!items.some(x=>x.q+x.opts===it.q+it.opts))items.push(it);}
@@ -1369,7 +1668,7 @@ function makeSet(t,m,d){
   return conceptSet(t);
 }
 
-if(typeof document==='undefined'){globalThis.__T={GENS,HGENS,makeSet,conceptSet,hardConcept,BANK,MCG,TF,mcSet,mockSet,convSet,mStmt,mAlgo,NEWT};return;}
+if(typeof document==='undefined'){globalThis.__T={HAP,GENS,HGENS,makeSet,conceptSet,hardConcept,BANK,MCG,TF,mcSet,mockSet,convSet,mStmt,mAlgo,NEWT};return;}
 
 /* ---------- 화면 ---------- */
 const STAMP={basic:'기계학습 기초',unsup:'비지도학습',rl:'강화학습 · 성능 평가',perc:'퍼셉트론',nn:'인공신경망',deep:'심층신경망 · CNN · RNN',mcall:'객관식 · 전체',mock:'실전 모의고사',reg:'회귀',knn:'분류 · k-NN',logi:'분류 · 로지스틱 회귀',svm:'분류 · SVM',tree:'분류 · 의사결정트리',mix:'개념 · 서술형'};
@@ -1420,7 +1719,7 @@ function toggle(li,open){const a=li.querySelector('.ans'),b=li.querySelector('.q
 out.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('opt')){const li=b.closest('.mcq');if(li.dataset.done)return;li.dataset.done='1';const it=cur.items[+li.dataset.i],j=+b.dataset.j,ok=j===it.ans;
     li.querySelectorAll('.opt').forEach((x,k)=>{x.disabled=true;if(k===it.ans)x.classList.add('ok');else if(k===j)x.classList.add('no');});
-    const fb=li.querySelector('.fb');fb.hidden=false;fb.innerHTML=`<span class="${ok?'fok':'fno'}">${ok?'맞음':'틀림'}</span> 정답 ${'①②③④⑤'[it.ans]} · ${it.exp}`;
+    const fb=li.querySelector('.fb');fb.hidden=false;fb.innerHTML=`<span class="${ok?'fok':'fno'}">${ok?'맞음':'틀림'}</span> 정답 ${'①②③④⑤'[it.ans]} · <div class="fbx">${it.exp}</div>`;
     st.mcs.n++;if(ok)st.mcs.c++;cur.done++;if(ok)cur.right++;save();score();
     const r=out.querySelector('.mres');if(r)r.textContent=cur.done===cur.items.length?`${cur.items.length}문항 중 ${cur.right}개 정답 (100점 환산 ${Math.round(cur.right/cur.items.length*100)}점)`:`${cur.done}/${cur.items.length} 풀이 · 정답 ${cur.right}개`;return;}
   if(b.classList.contains('reveal-all')){out.querySelectorAll('.q').forEach(li=>toggle(li,true));return;}
