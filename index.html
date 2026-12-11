@@ -130,6 +130,7 @@ pre.code{margin:0;font-size:12.5px;background:var(--th);padding:8px 10px;overflo
 .tycard.new{border-left-color:var(--line)}.tycard.prac{border-left-color:var(--blue)}.tycard.master{border-left-color:var(--ok)}.tycard.review{border-left-color:var(--no)}
 .tyl{font-size:13px;font-weight:600}.tym{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:11px;color:var(--ink2)}
 .tys{font-weight:600;color:var(--ink)}
+.lv.jd{color:var(--blue);border-color:var(--blue)}
 .slow{color:var(--no);font-weight:700}
 .foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note{font-size:12px;color:var(--ink2);margin:0}
@@ -1720,19 +1721,56 @@ function trBoard(){
   return `<section class="trb"><div class="trtop"><div class="trsum"><b>마스터 ${ms} / ${n}</b><div class="bar"><span style="width:${ms/n*100}%"></span></div></div>
     <div class="trbtns"><button type="button" class="primary tauto"${st.focus?'':' aria-pressed="true"'}>${st.focus?'자동 훈련으로 돌아가기':'자동 훈련 중'}</button><button type="button" class="ghost treset">훈련 기록 지우기</button></div></div>
     ${weak.length?`<p class="trw">약한 유형: ${weak.map(t=>`${t[2]} ${Math.round(trS(t[1]).c/trS(t[1]).n*100)}%`).join(' · ')}</p>`:''}
-    <p class="note">난이도 3에서 3문제 연속 정답이면 마스터(★). 이후 난이도 4, 5로 올라갑니다. 문항당 목표 시간 ${mmss(TGT)}. 아래 진행 상황에서 유형을 누르면 그 유형만 연습합니다.</p>
+    <p class="note">난이도 3에서 3문제 연속 정답이면 마스터(★). 이후 난이도 4, 5로 올라갑니다. 마스터한 유형은 "실전 판단"으로 나와서 공식 상자와 방법 이름이 숨겨집니다. 문항당 목표 시간 ${mmss(TGT)}. 아래 진행 상황에서 유형을 누르면 그 유형만 연습합니다.</p>
     </section>`;
 }
 function trCards(){const units=[...new Set(TYPES.map(t=>t[0]))],card=([u,id,lab])=>{const r=trS(id),stt=trStatus(id),acc=r.n?Math.round(r.c/r.n*100)+'%':'–',avg=r.c?mmss(r.ts/Math.max(1,r.c)):'–';
     return `<button type="button" class="tycard ${stt}${st.focus===id?' on':''}" data-ty="${id}" aria-pressed="${st.focus===id}"><span class="tyl">${lab}</span><span class="tym"><span class="tys">${TSL[stt]}${r.star?' '+'★'.repeat(r.star):''}</span><span>정답률 ${acc}</span><span>연속 ${r.sk}/3</span><span>평균 ${avg}</span></span></button>`;};
   return `<details class="tyd trb"${st.trOpen?' open':''}><summary>유형 31개 진행 상황 · 눌러서 집중 연습</summary>${units.map(u=>`<div class="tyu"><span class="tyun">${UNAME[u]}</span><div class="tyg">${TYPES.filter(t=>t[0]===u).map(card).join('')}</div></div>`).join('')}</details>`;}
+
+/* 실전 판단: 마스터한 유형은 공식 상자를 숨기고 방법 이름을 지운다 */
+const LOGI_R=[['로지스틱 회귀 모델 ','모델 ']],SVM_R=[['Hard-margin SVM이 선택하는 결정 경계와 그 마진은?','모든 데이터를 올바르게 나누면서 가장 가까운 데이터와의 거리가 가장 큰 경계와 그 거리는?'],['Hard-margin SVM이 선택하는 경계와 그 마진은?','모든 데이터를 올바르게 나누면서 가장 가까운 데이터와의 거리가 가장 큰 경계와 그 거리는?'],['Hard-margin SVM이 선택한 경계의 서포트 벡터와 전체 마진 폭은?','가장 넓은 여유로 나누는 경계를 정하는 데이터와 양쪽 여유를 합친 폭은?']];
+const JUDGE={
+ mReg1:['선형회귀(최소제곱법): w = Σ(x − x̄)(y − ȳ) ÷ Σ(x − x̄)², b = ȳ − w·x̄',[]],
+ mReg2:['선형회귀(최소제곱법)를 새 데이터까지 넣어 다시 계산',[]],
+ mReg3:['관측 범위 안이면 내삽, 밖이면 외삽',[]],
+ mKnn1:['k-NN: 거리로 가까운 순서를 정하고 k개의 다수결',[['를 k-NN으로 분류한다','를 가장 가까운 k개 데이터의 다수결로 분류한다']]],
+ mKnn2:['k-NN의 거리 공식으로 가까운 순서 정하기',[]],
+ mKnn3:['k-NN(k = 1): 단위에 따라 거리가 달라짐',[['k = 1인 k-NN으로 과일 P를 분류한다','과일 P의 등급을 가장 가까운 과일 하나의 등급으로 정한다']]],
+ mLogi1:['로지스틱 회귀: z 계산 → 시그모이드 f(z) → 임곗값 비교',LOGI_R],
+ mLogi2:['로지스틱 회귀(두 특징): z ≥ 0이면 확률 0.5 이상',LOGI_R],
+ mLogi3:['로지스틱 회귀의 결정 경계는 z = 0인 지점',LOGI_R],
+ mSvm1:['SVM: 경계와 가장 가까운 데이터까지의 거리(마진)가 최대인 경계',SVM_R],
+ mSvm4:['SVM: 점-직선 거리로 후보별 마진을 구해 최대인 것 선택',SVM_R],
+ mSvm2:['SVM: f(x, y)의 부호로 분류하고 거리를 마진과 비교',[['Hard-margin SVM을 학습했더니 결정 경계가','두 범주를 가장 넓은 여유로 나누는 경계를 구했더니']]],
+ mSvm3:['SVM의 마진은 평균이 아니라 최소 거리',[['Hard-margin SVM의 선택과 그 이유는?','더 안전한 경계와 그 이유는?']]],
+ mTree1:['의사결정트리: 지니 = 1 − Σp², 데이터 수로 가중평균해 가장 작은 질문',[['의사결정트리가 첫 번째로 선택하는 질문과','데이터를 가장 잘 나누는 첫 번째 질문과']]],
+ mTree2:['의사결정트리: 가중 지니가 작은 분할 선택',[['의사결정트리가 선택하는 질문과','더 좋은 분할 질문과']]],
+ mTree3:['의사결정트리(연속형): 기준값마다 가중 지니 비교',[['의사결정트리가 선택하는 기준값은?','가장 좋은 기준값은?']]],
+ mKm:['k-means: 가까운 중심에 할당 → 평균으로 중심 갱신',[['k-means(k = 2)로 다음 6개 데이터를 군집화한다.','다음 6개 데이터를 비슷한 것끼리 2개 군집으로 묶으려 한다.']]],
+ mQ:['Q-learning: Q ← Q + α[r + γ·max Q′ − Q]',[]],
+ mEval1:['혼동행렬: 정밀도 TP ÷ (TP + FP), 재현율 TP ÷ (TP + FN)',[]],
+ mEval2:['K-fold: 한 부분은 검증, 나머지 K − 1번은 학습',[]],
+ mGate:['퍼셉트론 출력: z > 0이면 1',[]],
+ mPercUp:['퍼셉트론 갱신: wᵢ ← wᵢ + η(y − ŷ)xᵢ, b ← b + η(y − ŷ)',[]],
+ mCollapse:['활성화 함수가 없으면 대입해서 하나의 선형식으로 정리',[]],
+ mRelu:['순전파: z 계산 → ReLU = max(0, z) → 출력층',[]],
+ mGD:['경사하강법: w ← w − η·∂L/∂w',[]],
+ mChain:['연쇄법칙: 출력에서 거꾸로 미분을 모두 곱한다',[]],
+ mParams:['가중치 = 이웃한 층 뉴런 수의 곱의 합, 편향 = 입력층을 뺀 뉴런 수',[]],
+ mConv:['합성곱: 같은 위치끼리 곱해서 더하고 보폭만큼 이동',[]],
+ mPool:['최대 풀링: 2×2 칸마다 최댓값',[]],
+ mRnn:['RNN: hₜ = f(Wₓxₜ + Wₕhₜ₋₁)를 순서대로 계산',[]],
+ mCode:['LinearRegression: coef_ = 기울기, intercept_ = 절편, predict = wx + b',[]]};
+function judgeIt(id,it){const J=JUDGE[id];if(!J)return it;let q=it.q;J[1].forEach(([a,b])=>{q=q.split(a).join(b);});return{...it,q,exp:`<b>판단 근거</b> ${J[0]}<br>`+it.exp};}
+
 let trT0=0;
 function renderTrain(){
   const id=st.focus||trPick(),meta=TYPES.find(t=>t[1]===id),lv=trLv(id);st.lastTy=id;
-  let it=null;for(let i=0;i<30&&!it;i++)it=GEN_BY[id](lv);
+  let it=null;for(let i=0;i<30&&!it;i++)it=GEN_BY[id](lv);const jd=trS(id).star>=1;if(jd)it=judgeIt(id,it);
   cur={mc:true,train:true,t:'train',items:[it],ty:id,lv,done:0,right:0};trT0=Date.now();
-  out.innerHTML=trBoard()+`<article class="sheet"><div class="sheet-head"><span><span class="stamp">${UNAME[meta[0]]}</span><span class="lv">난이도 ${lv}</span></span><span class="set-title">${meta[2]}${st.focus?' · 집중 연습':''}</span></div>
-    ${fbox([it.t])}<ol class="qs">${mcHTML(it,0)}</ol><div class="foot"><span class="mres" aria-live="polite"></span><button type="button" class="primary trnext">다음 문제</button></div></article>`+trCards();
+  out.innerHTML=trBoard()+`<article class="sheet"><div class="sheet-head"><span><span class="stamp">${UNAME[meta[0]]}</span><span class="lv">난이도 ${lv}</span>${jd?'<span class="lv jd">실전 판단</span>':''}</span><span class="set-title">${jd?'유형 숨김':meta[2]}${st.focus?' · 집중 연습':''}</span></div>
+    ${jd?'':fbox([it.t])}<ol class="qs">${mcHTML(it,0)}</ol><div class="foot"><span class="mres" aria-live="polite"></span><button type="button" class="primary trnext">다음 문제</button></div></article>`+trCards();
   out.querySelector('.tyd').addEventListener('toggle',e=>{st.trOpen=e.target.open;save();});
 }
 function trainAfter(ok){
@@ -1746,7 +1784,7 @@ function trainAfter(ok){
   const brd=out.querySelector('section.trb');if(brd)brd.outerHTML=trBoard();const cd=out.querySelector('.tyd');if(cd){cd.outerHTML=trCards();out.querySelector('.tyd').addEventListener('toggle',e=>{st.trOpen=e.target.open;save();});}
 }
 
-if(typeof document==='undefined'){globalThis.__T={TYPES,GEN_BY,HAP,GENS,HGENS,makeSet,conceptSet,hardConcept,BANK,MCG,TF,mcSet,mockSet,convSet,mStmt,mAlgo,NEWT};return;}
+if(typeof document==='undefined'){globalThis.__T={JUDGE,judgeIt,TYPES,GEN_BY,HAP,GENS,HGENS,makeSet,conceptSet,hardConcept,BANK,MCG,TF,mcSet,mockSet,convSet,mStmt,mAlgo,NEWT};return;}
 
 /* ---------- 화면 ---------- */
 const STAMP={basic:'기계학습 기초',unsup:'비지도학습',rl:'강화학습 · 성능 평가',perc:'퍼셉트론',nn:'인공신경망',deep:'심층신경망 · CNN · RNN',mcall:'객관식 · 전체',mock:'실전 모의고사',reg:'회귀',knn:'분류 · k-NN',logi:'분류 · 로지스틱 회귀',svm:'분류 · SVM',tree:'분류 · 의사결정트리',mix:'개념 · 서술형'};
