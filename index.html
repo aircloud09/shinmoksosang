@@ -1983,7 +1983,7 @@ const TGT=90;
 function trS(id){return st.tr[id]||(st.tr[id]={n:0,c:0,sk:0,star:0,need:0,ts:0,last:0});}
 function trLv(id){return Math.min(5,3+trS(id).star);}
 function trStatus(id){const r=trS(id);return !r.n?'new':r.need?'review':r.star?'master':'prac';}
-const TSL={new:'미시작',prac:'연습 중',master:'마스터',review:'복습 필요'};
+const TSL={new:'미시작',prac:'연습 중',master:'마스터',review:'최근 틀림·복습'};
 function trPick(){
   const rec=st.recent||[],ids=TYPES.map(t=>t[1]).filter(id=>!rec.includes(id)),acc=id=>{const r=trS(id);return r.n?r.c/r.n:0;};
   const by=k=>ids.filter(id=>trStatus(id)===k),rv=by('review'),nw=by('new'),pr=by('prac'),ms=by('master'),r=Math.random();
@@ -1999,7 +1999,7 @@ function trBoard(){
   const n=TYPES.length,ms=TYPES.filter(t=>trS(t[1]).star).length,started=TYPES.filter(t=>trS(t[1]).n>=2);
   const weak=started.slice().sort((a,b)=>trS(a[1]).c/trS(a[1]).n-trS(b[1]).c/trS(b[1]).n).slice(0,3);
   const card=([u,id,lab])=>{const r=trS(id),stt=trStatus(id),acc=r.n?Math.round(r.c/r.n*100)+'%':'–',avg=r.c?mmss(r.ts/Math.max(1,r.c)):'–';
-    return `<button type="button" class="tycard ${stt}${st.focus===id?' on':''}" data-ty="${id}" aria-pressed="${st.focus===id}"><span class="tyl">${lab}</span><span class="tym"><span class="tys">${TSL[stt]}${r.star?' '+'★'.repeat(r.star):''}</span><span>정답률 ${acc}</span><span>정답 ${r.sk}/3</span><span>평균 ${avg}</span></span></button>`;};
+    return `<button type="button" class="tycard ${stt}${st.focus===id?' on':''}" data-ty="${id}" aria-pressed="${st.focus===id}"><span class="tyl">${lab}</span><span class="tym"><span class="tys">${TSL[stt]}${r.star?' '+'★'.repeat(r.star):''}</span><span>정답률 ${acc}</span><span>${r.star>=3?'난이도 5 통과':`난이도 ${trLv(id)} 정답 ${r.sk}/3`}</span><span>평균 ${avg}</span></span></button>`;};
   const units=[...new Set(TYPES.map(t=>t[0]))];
   return `<section class="trb"><div class="trtop"><div class="trsum"><b>마스터 ${ms} / ${n}</b><div class="bar"><span style="width:${ms/n*100}%"></span></div></div>
     <div class="trbtns"><button type="button" class="primary tauto"${st.focus?'':' aria-pressed="true"'}>${st.focus?'자동 훈련으로 돌아가기':'자동 훈련 중'}</button><button type="button" class="ghost treset">훈련 기록 지우기</button></div></div>
@@ -2008,7 +2008,7 @@ function trBoard(){
     </section>`;
 }
 function trCards(){const units=[...new Set(TYPES.map(t=>t[0]))],card=([u,id,lab])=>{const r=trS(id),stt=trStatus(id),acc=r.n?Math.round(r.c/r.n*100)+'%':'–',avg=r.c?mmss(r.ts/Math.max(1,r.c)):'–';
-    return `<button type="button" class="tycard ${stt}${st.focus===id?' on':''}" data-ty="${id}" aria-pressed="${st.focus===id}"><span class="tyl">${lab}</span><span class="tym"><span class="tys">${TSL[stt]}${r.star?' '+'★'.repeat(r.star):''}</span><span>정답률 ${acc}</span><span>정답 ${r.sk}/3</span><span>평균 ${avg}</span></span></button>`;};
+    return `<button type="button" class="tycard ${stt}${st.focus===id?' on':''}" data-ty="${id}" aria-pressed="${st.focus===id}"><span class="tyl">${lab}</span><span class="tym"><span class="tys">${TSL[stt]}${r.star?' '+'★'.repeat(r.star):''}</span><span>정답률 ${acc}</span><span>${r.star>=3?'난이도 5 통과':`난이도 ${trLv(id)} 정답 ${r.sk}/3`}</span><span>평균 ${avg}</span></span></button>`;};
   return `<details class="tyd trb"${st.trOpen?' open':''}><summary>유형 ${TYPES.length}개 진행 상황 · 눌러서 집중 연습</summary>${units.map(u=>`<div class="tyu"><span class="tyun">${UNAME[u]}</span><div class="tyg">${TYPES.filter(t=>t[0]===u).map(card).join('')}</div></div>`).join('')}</details>`;}
 
 /* 실전 판단: 마스터한 유형은 공식 상자를 숨기고 방법 이름을 지운다 */
