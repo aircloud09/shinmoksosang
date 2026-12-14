@@ -1712,7 +1712,7 @@ function pEval(){
         S(st_(1,'홀드아웃 검증은 학습에 쓰지 않은 평가 데이터로만 정확도를 구한다.'),st_(2,`평가 데이터 ${ev.map(i=>`${NM[i]}(${ok[i]?'맞음':'틀림'})`).join(', ')} → ${m}개 중 ${c}개 맞음`),`<b>답</b> ${FR(c,m)} = ${pctS(F(c,m))}`));
       if(it)return it;continue;}
     const K=pick([3,4,5]),n=pick([4,5,10]),cs=[...Array(K)].map(()=>R(Math.ceil(n/2),n)),tot=cs.reduce((a,b)=>a+b),avg=F(tot,K*n);
-    if(dec(avg)[0]==='≈'||new Set(cs).size<2)continue;
+    if(dec(avg)[0]==='≈'||(dec(avg).split('.')[1]||'').length>2||new Set(cs).size<2)continue;
     const accs=cs.map(c=>F(c,n)),q=`<p>데이터 ${K*n}개를 ${K}-fold 교차 검증했다. 각 회차의 검증 결과가 다음과 같을 때 평균 성능(정확도)은?</p>`+tbl(['Fold','맞힌 개수','전체 개수'],cs.map((c,i)=>[i+1,c,n]));
     const it=mc('rl',q,dec(avg),[[dec(F(tot,K)),'정확도 대신 맞힌 개수의 평균을 구함'],[dec(F(tot,n)),'회차별 정확도를 더하기만 하고 K로 나누지 않음'],[dec(accs.reduce((m,v)=>fcmp(v,m)>0?v:m)),'가장 높은 회차만 봄'],[dec(accs.reduce((m,v)=>fcmp(v,m)<0?v:m)),'가장 낮은 회차만 봄'],[dec(accs[K-1]),'마지막 회차만 봄'],...[0.05,-0.05,0.1].map(k=>[trim((fv(avg)+k).toFixed(3)),'나눗셈 실수'])],
       S(st_(1,'회차별 정확도 = 맞힌 개수 ÷ 전체 개수: '+accs.map((a,i)=>`${i+1}회차 ${dec(a)}`).join(', ')),st_(2,`평균 = ${FR(accs.map(dec).join(' + '),K)} = ${dec(avg)}`),`<b>답</b> ${dec(avg)}`));
