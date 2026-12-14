@@ -2006,7 +2006,7 @@ function trBoard(){
     return `<button type="button" class="tycard ${stt}${FOC.v===id?' on':''}" data-ty="${id}" aria-pressed="${FOC.v===id}"><span class="tyl">${PM()&&OWN&&TYPES.some(t=>t[1]===id)?'⭐ ':''}${lab}</span><span class="tym"><span class="tys">${TSL[stt]}${r.star?' '+'★'.repeat(r.star):''}</span><span>정답률 ${acc}</span><span>${r.star>=3?'난이도 5 통과':`난이도 ${trLv(id)} 정답 ${r.sk}/3`}</span><span>평균 ${avg}</span></span></button>`;};
   const units=[...new Set(TYPES.map(t=>t[0]))];
   return `<section class="trb">${PM()?'<p class="trw" style="color:inherit"><b>학교 프린트와 똑같은 모양, 숫자만 다른 문제</b></p>':''}<div class="trtop"><div class="trsum"><b>마스터 ${ms} / ${n}</b><div class="bar"><span style="width:${ms/n*100}%"></span></div></div>
-    <div class="trbtns"><button type="button" class="primary tauto"${FOC.v?'':' aria-pressed="true"'}>${FOC.v?'자동 훈련으로 돌아가기':'자동 훈련 중'}</button><button type="button" class="ghost treset">훈련 기록 지우기</button></div></div>
+    <div class="trbtns"><button type="button" class="primary tauto"${FOC.v?'':' aria-pressed="true"'}>${FOC.v?'자동 훈련으로 돌아가기':'자동 훈련 중'}</button><button type="button" class="ghost tfix">${st.fix3!==false?'난이도 3 고정 켜짐':'난이도 3 고정 꺼짐'}</button><button type="button" class="ghost treset">훈련 기록 지우기</button></div></div>
     ${weak.length?`<p class="trw">약한 유형: ${weak.map(t=>`${t[2]} ${Math.round(trS(t[1]).c/trS(t[1]).n*100)}%`).join(' · ')}</p>`:''}
     <p class="note">난이도 3에서 3문제 맞히면 마스터(★, 틀려도 맞힌 수는 유지). 이후 난이도 4, 5로 올라갑니다. 마스터한 유형은 "실전 판단"으로 나와서 공식 상자와 방법 이름이 숨겨집니다. 아래 진행 상황에서 유형을 누르면 그 유형만 연습합니다.</p>
     </section>`;
@@ -2096,7 +2096,7 @@ function renderForm(id){fmCur=id||fmPick();const f=FL.find(x=>x[0]===fmCur),kn=F
 
 let trT0=0;
 function renderTrain(){
-  const id=FOC.v||trPick(),meta=TYPES.find(t=>t[1]===id),lv=trLv(id);st.lastTy=id;if(!FOC.v)FOC.rec=[id,...(FOC.rec||[]).filter(x=>x!==id)].slice(0,4);
+  const id=FOC.v||trPick(),meta=TYPES.find(t=>t[1]===id),lv=st.fix3!==false?3:trLv(id);st.lastTy=id;if(!FOC.v)FOC.rec=[id,...(FOC.rec||[]).filter(x=>x!==id)].slice(0,4);
   let it=null;const GB=PM()?GEN_P:GEN_BY;for(let i=0;i<30&&!it;i++)it=GB[id](lv);const jd=trS(id).star>=1;if(jd)it=judgeIt(id,it);
   cur={mc:true,train:true,t:'train',items:[it],ty:id,lv,done:0,right:0};trT0=Date.now();
   out.innerHTML=trBoard()+`<article class="sheet"><div class="sheet-head"><span><span class="stamp">${jd?'실전 판단':UNAME[meta[0]]}</span><span class="lv">난이도 ${lv}</span></span><span class="set-title">${jd?'유형 숨김':meta[2]}${FOC.v?' · 집중 연습':''}</span></div>
@@ -2124,7 +2124,7 @@ let OWN=!/netlify\.app$|github\.io$/.test(location.hostname);
 try{const q=new URLSearchParams(location.search).get('me');if(q&&djb(q)===1362856498)localStorage.setItem('ai-qbank-own','1');if(q==='off')localStorage.removeItem('ai-qbank-own');if(localStorage.getItem('ai-qbank-own')==='1')OWN=true;if(q)history.replaceState(null,'',location.pathname);}catch(e){}
 const MODES=[['train','유형 훈련'],['print','프린트 유형'],['form','공식 암기'],['mc','객관식'],['mock','실전 모의 28문항'],['set','계산 세트'],['concept','개념·서술형']].filter(m=>OWN||m[0]!=='train'),LEVELS=[['1','1 쉬움'],['2','2'],['3','3 수행 수준'],['4','4'],['5','5 최고']];
 const st={t:'all',m:'train',d:'3',marks:{},mcs:{n:0,c:0},hf:false,tr:{},focus:null};
-try{const s=JSON.parse(localStorage.getItem('ai-qbank')||'{}');if(s.t)st.t=s.t;if(s.m)st.m=s.m;if(s.d)st.d=s.d==='base'?'2':s.d==='hard'?'4':String(s.d);if(s.marks)st.marks=s.marks;if(s.mcs)st.mcs=s.mcs;if(s.tr)st.tr=s.tr;if(s.hf)st.hf=true;if(s.trv)st.trv=s.trv;if(s.pr)st.pr=s.pr;if(s.fm)st.fm=s.fm;}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('ai-qbank')||'{}');if(s.t)st.t=s.t;if(s.m)st.m=s.m;if(s.d)st.d=s.d==='base'?'2':s.d==='hard'?'4':String(s.d);if(s.marks)st.marks=s.marks;if(s.mcs)st.mcs=s.mcs;if(s.tr)st.tr=s.tr;if(s.hf)st.hf=true;if(s.trv)st.trv=s.trv;if(s.pr)st.pr=s.pr;if(s.fm)st.fm=s.fm;if(s.fix3===false)st.fix3=false;}catch(e){}
 if(!OWN&&st.m==='train')st.m='mc';
 if((st.trv||0)<2){['mGD','mQ','mEval2','mRelu','mConv','mCode','mSvm2','mReg3','mChain','mMlp','mThr','mLogi1'].forEach(id=>{const r=st.tr[id];if(r&&r.star)r.need=1;});st.trv=2;}
 if(st.trv<4){Object.values(st.tr).forEach(r=>{if(!r.star&&r.c>=3){r.star=1;r.sk=0;}else if(!r.star&&st.trv<3)r.sk=r.c;});st.trv=4;try{localStorage.setItem('ai-qbank',JSON.stringify(st));}catch(e){}}
@@ -2176,6 +2176,7 @@ out.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   if(b.classList.contains('fmok')||b.classList.contains('fmno')){const r=fmS(fmCur);if(b.classList.contains('fmok'))r.k=1;else{r.k=0;r.m++;}save();renderForm();return;}
   if(b.classList.contains('fmgo')){renderForm(b.dataset.f);window.scrollTo({top:out.querySelector('.fmcard').offsetTop-12,behavior:'smooth'});return;}
   if(b.classList.contains('fmreset')){if(b.dataset.arm){st.fm={};save();renderForm();}else{b.dataset.arm='1';b.textContent='한 번 더 누르면 삭제';}return;}
+  if(b.classList.contains('tfix')){st.fix3=st.fix3===false;save();renderTrain();return;}
   if(b.classList.contains('tauto')){FOC.v=null;save();renderTrain();return;}
   if(b.classList.contains('treset')){if(b.dataset.arm){if(PM())st.pr={};else st.tr={};FOC.v=null;save();renderTrain();}else{b.dataset.arm='1';b.textContent='한 번 더 누르면 삭제';}return;}
   if(b.classList.contains('trnext')){renderTrain();hit();window.scrollTo({top:out.querySelector('.sheet').offsetTop-12,behavior:'smooth'});return;}
