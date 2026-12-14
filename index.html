@@ -94,6 +94,7 @@ details.sol summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:
 .mk button{font:inherit;font-size:13px;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:2px 12px;cursor:pointer}
 .mk button[data-mk="1"][aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:var(--sheet)}
 .mk button[data-mk="0"][aria-pressed="true"]{background:var(--no);border-color:var(--no);color:var(--sheet)}
+.fmname{font-size:22px;font-weight:700;margin:12px 0}.fmf{font-size:18px;margin:8px 0;line-height:1.9}.fmlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fmact{display:inline-flex;gap:8px}
 .fbox{border:1px dashed var(--rule);padding:8px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .fbox ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}.fbox b{font-weight:600;margin-right:6px}
 .fbt{font-size:11px;letter-spacing:.06em;color:var(--pen)}
@@ -2056,6 +2057,43 @@ const JUDGE={
  mCode:['sklearn: coef_·intercept_·predict, cluster_centers_ = 군집 평균, hidden_layer_sizes = 은닉층 뉴런 수, test_size = 테스트 비율',[]]};
 function judgeIt(id,it){const J=JUDGE[id];if(!J)return it;let q=it.q;J[1].forEach(([a,b])=>{q=q.split(a).join(b);});return{...it,q,exp:`<b>판단 근거</b> ${J[0]}<br>`+it.exp};}
 
+
+/* 공식 암기 카드 */
+const FL=[
+ ['reg_w','reg','선형회귀 기울기·절편',FORM.reg[1],'x̄, ȳ는 평균. 기울기를 먼저 구하고 절편을 구한다.',1],
+ ['sse','reg','오차와 오차 제곱합','오차 = 실제값 − 예측값, SSE = Σ(오차)²','오차 제곱합이 작은 모델이 더 좋다.'],
+ ['dist','knn','유클리드 거리','d = √((x₁ − x₂)² + (y₁ − y₂)²)','k-NN: 가까운 k개의 다수결. 단위가 바뀌면 거리도 바뀐다.'],
+ ['sig','logi','시그모이드',`σ(z) = ${frac('1','1 + e<sup>−z</sup>')}`,'출력은 0~1(확률). σ(0) = 0.5. 확률이 임곗값 이상이면 1로 분류.'],
+ ['pl','svm','점과 직선 사이 거리',`d = ${frac('|Ax₀ + By₀ + C|','√(A² + B²)')}`,'직선은 Ax + By + C = 0 꼴로 바꿔서 대입. 문제에서 주는 경우가 많다.'],
+ ['margin','svm','SVM 마진','마진 = 결정 경계에서 가장 가까운 데이터(서포트 벡터)까지의 거리, 전체 마진 폭 = 2 × 마진','Hard-margin SVM은 마진이 가장 큰 경계를 고른다.'],
+ ['gini','tree','지니 불순도',`Gini = 1 − Σp<sub>i</sub>², 분할 후 = Σ ${frac('n<sub>i</sub>','n')} · Gini<sub>i</sub>`,'작을수록 순수. 분할 후 가중 지니가 가장 작은 질문을 고른다. 두 범주면 최대 0.5.'],
+ ['thr','tree','연속형 기준값 후보','이웃한 두 값의 가운데 (예: 3과 4 → 3.5)','결과가 바뀌는 지점만 후보로 비교하면 된다.'],
+ ['km','unsup','k-means 중심 갱신','새 중심 = 군집에 속한 데이터의 평균 (x끼리, y끼리)','가까운 중심에 할당 → 평균으로 갱신 → 군집이 안 바뀌면 끝.'],
+ ['q','rl','Q-learning',FORM.q[1],'α 학습률, γ 할인율. 끝 상태(목표·함정)의 미래 가치는 0.',1],
+ ['acc','rl','정확도',`정확도 = ${frac('TP + TN','전체')}`,'전체 중 맞힌 비율.'],
+ ['prec','rl','정밀도',`정밀도 = ${frac('TP','TP + FP')}`,'Positive라고 예측한 것 중 진짜 Positive. FP 피해가 클 때 중요(스팸).'],
+ ['rec','rl','재현율',`재현율 = ${frac('TP','TP + FN')}`,'실제 Positive 중 찾아낸 비율. FN 피해가 클 때 중요(질병).'],
+ ['kfold','rl','홀드아웃·K-fold',`홀드아웃 정확도 = ${frac('평가 데이터 중 맞힌 수','평가 데이터 수')}, K-fold = 회차별 정확도의 평균`,'K-fold: 각 데이터는 검증에 정확히 한 번 쓰인다.'],
+ ['pz','perc','퍼셉트론 출력','z = w₁x₁ + w₂x₂ + b, z > 0이면 1, z ≤ 0이면 0 (계단 함수)','z = 0이면 0을 출력한다.'],
+ ['pu','perc','퍼셉트론 갱신',FORM.perc[1],'틀린 데이터에서만 갱신. xᵢ = 0인 가중치는 바뀌지 않는다.',1],
+ ['relu','nn','ReLU','ReLU(z) = max(0, z)','양수는 그대로, 음수는 0. 계단 함수와 달리 크기를 전달한다.'],
+ ['gd','nn','경사하강법',FORM.gd[1],'기울기의 반대 방향으로 이동. 기울기가 양수면 감소, 음수면 증가.',1],
+ ['chain','nn','연쇄법칙',FORM.chain[1],'출력 쪽에서 거꾸로 미분을 차례로 곱한다.',1],
+ ['params','nn','가중치·편향 수','가중치 = Σ(앞 층 뉴런 수 × 다음 층 뉴런 수), 편향 = 입력층을 뺀 뉴런 수','64 → 32 → 16 → 10: 가중치 2720, 편향 58.'],
+ ['conv','deep','합성곱 특성 맵 크기',`출력 크기 = ${frac('N − K','S')} + 1 (N 이미지, K 커널, S 보폭)`,'같은 위치끼리 곱해서 더한다. 5×5 이미지, 2×2 커널, 보폭 1 → 4×4.'],
+ ['pool','deep','최대 풀링','2×2 칸마다 최댓값 하나만 남김','크기가 줄고(16개 → 4개), 학습되는 가중치는 없다.'],
+ ['rnn','deep','RNN 은닉 상태','h<sub>t</sub> = f(W<sub>x</sub>x<sub>t</sub> + W<sub>h</sub>h<sub>t−1</sub> + b), h₀ = 0','이전 은닉 상태를 다음 계산에 쓰므로 입력 순서가 바뀌면 결과도 바뀐다.']];
+const fmS=id=>(st.fm||(st.fm={}))[id]||(st.fm[id]={k:0,m:0});
+let fmCur=null;
+function fmPick(){const un=FL.filter(f=>!fmS(f[0]).k&&f[0]!==fmCur);const pool=un.length?un:FL.filter(f=>f[0]!==fmCur);return pick(pool)[0];}
+function renderForm(id){fmCur=id||fmPick();const f=FL.find(x=>x[0]===fmCur),kn=FL.filter(x=>fmS(x[0]).k).length;
+  out.innerHTML=`<section class="trb"><div class="trtop"><div class="trsum"><b>외운 공식 ${kn} / ${FL.length}</b><div class="bar"><span style="width:${kn/FL.length*100}%"></span></div></div>
+    <div class="trbtns"><button type="button" class="ghost fmreset">기록 지우기</button></div></div><p class="note">이름을 보고 공식을 떠올린 뒤 눌러서 확인하세요. 모르는 공식이 먼저 나옵니다. <b>시험에서 안 줌</b> 표시는 반드시 외워야 하는 공식입니다.</p></section>
+  <article class="sheet fmcard"><div class="sheet-head"><span><span class="stamp">${UNAME[f[1]]}</span>${f[5]?'<span class="lv">시험에서 안 줌</span>':''}</span><span class="set-title">공식 암기</span></div>
+    <p class="fmname">${f[2]}</p><div class="fmbody" hidden><p class="fmf">${f[3]}</p><p class="mut">${f[4]}</p></div>
+    <div class="foot"><button type="button" class="primary fmrev">공식 보기</button><span class="fmact" hidden><button type="button" class="ghost fmno">모름</button><button type="button" class="primary fmok">외웠음</button></span></div></article>
+  <details class="tyd trb" open><summary>공식 ${FL.length}개 · 눌러서 바로 보기</summary><div class="fmlist">${FL.map(x=>`<button type="button" class="chip fmgo" data-f="${x[0]}"${x[0]===fmCur?' aria-pressed="true"':''}>${fmS(x[0]).k?'✓ ':''}${x[2]}</button>`).join('')}</div></details>`;}
+
 let trT0=0;
 function renderTrain(){
   const id=FOC.v||trPick(),meta=TYPES.find(t=>t[1]===id),lv=trLv(id);st.lastTy=id;if(!FOC.v)FOC.rec=[id,...(FOC.rec||[]).filter(x=>x!==id)].slice(0,4);
@@ -2084,9 +2122,9 @@ const TOPICS=[['all','전체'],['basic','기초'],['reg','선형회귀'],['knn',
 const djb=v=>{let h=5381;for(const c of v)h=((h*33)^c.charCodeAt(0))>>>0;return h;};
 let OWN=!/netlify\.app$|github\.io$/.test(location.hostname);
 try{const q=new URLSearchParams(location.search).get('me');if(q&&djb(q)===1362856498)localStorage.setItem('ai-qbank-own','1');if(q==='off')localStorage.removeItem('ai-qbank-own');if(localStorage.getItem('ai-qbank-own')==='1')OWN=true;if(q)history.replaceState(null,'',location.pathname);}catch(e){}
-const MODES=[['train','유형 훈련'],['print','프린트 유형'],['mc','객관식'],['mock','실전 모의 28문항'],['set','계산 세트'],['concept','개념·서술형']].filter(m=>OWN||m[0]!=='train'),LEVELS=[['1','1 쉬움'],['2','2'],['3','3 수행 수준'],['4','4'],['5','5 최고']];
+const MODES=[['train','유형 훈련'],['print','프린트 유형'],['form','공식 암기'],['mc','객관식'],['mock','실전 모의 28문항'],['set','계산 세트'],['concept','개념·서술형']].filter(m=>OWN||m[0]!=='train'),LEVELS=[['1','1 쉬움'],['2','2'],['3','3 수행 수준'],['4','4'],['5','5 최고']];
 const st={t:'all',m:'train',d:'3',marks:{},mcs:{n:0,c:0},hf:false,tr:{},focus:null};
-try{const s=JSON.parse(localStorage.getItem('ai-qbank')||'{}');if(s.t)st.t=s.t;if(s.m)st.m=s.m;if(s.d)st.d=s.d==='base'?'2':s.d==='hard'?'4':String(s.d);if(s.marks)st.marks=s.marks;if(s.mcs)st.mcs=s.mcs;if(s.tr)st.tr=s.tr;if(s.hf)st.hf=true;if(s.trv)st.trv=s.trv;if(s.pr)st.pr=s.pr;}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('ai-qbank')||'{}');if(s.t)st.t=s.t;if(s.m)st.m=s.m;if(s.d)st.d=s.d==='base'?'2':s.d==='hard'?'4':String(s.d);if(s.marks)st.marks=s.marks;if(s.mcs)st.mcs=s.mcs;if(s.tr)st.tr=s.tr;if(s.hf)st.hf=true;if(s.trv)st.trv=s.trv;if(s.pr)st.pr=s.pr;if(s.fm)st.fm=s.fm;}catch(e){}
 if(!OWN&&st.m==='train')st.m='mc';
 if((st.trv||0)<2){['mGD','mQ','mEval2','mRelu','mConv','mCode','mSvm2','mReg3','mChain','mMlp','mThr','mLogi1'].forEach(id=>{const r=st.tr[id];if(r&&r.star)r.need=1;});st.trv=2;}
 if(st.trv<4){Object.values(st.tr).forEach(r=>{if(!r.star&&r.c>=3){r.star=1;r.sk=0;}else if(!r.star&&st.trv<3)r.sk=r.c;});st.trv=4;try{localStorage.setItem('ai-qbank',JSON.stringify(st));}catch(e){}}
@@ -2095,7 +2133,7 @@ const $=s=>document.querySelector(s),out=$('#out');
 function chips(el,list,key){el.innerHTML=list.map(([v,l])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${st[key]===v}">${l}</button>`).join('');
   el.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;st[key]=b.dataset.v;el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));save();gen();});}
 chips($('#topics'),TOPICS,'t');chips($('#modes'),MODES,'m');chips($('#levels'),LEVELS,'d');
-function rowsVis(){const tr=st.m==='train'||st.m==='print';$('#topics').closest('.row').hidden=tr;$('#levels').closest('.row').hidden=tr;}
+function rowsVis(){const tr=st.m==='train'||st.m==='print'||st.m==='form';$('#topics').closest('.row').hidden=tr;$('#levels').closest('.row').hidden=tr;}
 $('#modes').addEventListener('click',()=>setTimeout(rowsVis,0));rowsVis();
 function score(){const v=Object.values(st.marks),n=v.length,c=v.filter(x=>x===1).length,m=st.mcs,a=[];
   if(m.n)a.push(`객관식 ${m.n}문항 · 정답 ${m.c}개 (${Math.round(m.c/m.n*100)}%)`);if(n)a.push(`스스로 채점 ${n}문항 · 맞힘 ${c}개 (${Math.round(c/n*100)}%)`);
@@ -2130,10 +2168,14 @@ function render(s){
   ${fbox([s.t])}<div class="stem">${s.stem}</div><ol class="qs">${s.qs.map((q,i)=>qHTML(q,i,sid)).join('')}</ol>
   <div class="foot"><button type="button" class="reveal-all reveal">정답 모두 보기</button><button type="button" class="primary next">다음 문제</button></div></article>`;
 }
-function gen(){if(st.m==='train'||st.m==='print')return renderTrain();render(makeSet(st.t,st.m,+st.d));}
+function gen(){if(st.m==='form')return renderForm();if(st.m==='train'||st.m==='print')return renderTrain();render(makeSet(st.t,st.m,+st.d));}
 function toggle(li,open){const a=li.querySelector('.ans'),b=li.querySelector('.qbtns .reveal');a.hidden=!open;b.setAttribute('aria-expanded',String(open));b.textContent=open?'정답 숨기기':'정답 보기';}
 out.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('tycard')){FOC.v=FOC.v===b.dataset.ty?null:b.dataset.ty;save();renderTrain();window.scrollTo({top:out.offsetTop-12,behavior:'smooth'});return;}
+  if(b.classList.contains('fmrev')){const c=b.closest('.fmcard');c.querySelector('.fmbody').hidden=false;b.hidden=true;c.querySelector('.fmact').hidden=false;return;}
+  if(b.classList.contains('fmok')||b.classList.contains('fmno')){const r=fmS(fmCur);if(b.classList.contains('fmok'))r.k=1;else{r.k=0;r.m++;}save();renderForm();return;}
+  if(b.classList.contains('fmgo')){renderForm(b.dataset.f);window.scrollTo({top:out.querySelector('.fmcard').offsetTop-12,behavior:'smooth'});return;}
+  if(b.classList.contains('fmreset')){if(b.dataset.arm){st.fm={};save();renderForm();}else{b.dataset.arm='1';b.textContent='한 번 더 누르면 삭제';}return;}
   if(b.classList.contains('tauto')){FOC.v=null;save();renderTrain();return;}
   if(b.classList.contains('treset')){if(b.dataset.arm){if(PM())st.pr={};else st.tr={};FOC.v=null;save();renderTrain();}else{b.dataset.arm='1';b.textContent='한 번 더 누르면 삭제';}return;}
   if(b.classList.contains('trnext')){renderTrain();hit();window.scrollTo({top:out.querySelector('.sheet').offsetTop-12,behavior:'smooth'});return;}
